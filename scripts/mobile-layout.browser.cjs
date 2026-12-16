@@ -122,7 +122,7 @@ async function exerciseActions(page, width, height, label) {
   // A visible viewer/default canvas can precede parsing; wait for the fixture's green shape.
   await page.waitForFunction(() => {
     const canvas = document.querySelector('#pdfCanvas');
-    if (!canvas || canvas.width <= 1 || canvas.height <= 1) return false;
+    if (!canvas || canvas.width <= 1 || canvas.height <= 1 || !document.querySelector('#pageLoading')?.hidden) return false;
     const pixel = canvas.getContext('2d').getImageData(Math.floor(canvas.width / 2), Math.floor(canvas.height * .75), 1, 1).data;
     return document.querySelector('#fileName').textContent === 'synthetic.pdf' && pixel[3] === 255 && pixel[1] > pixel[0] + 20;
   });
@@ -201,7 +201,16 @@ async function main() {
         await checkShell(page, width, language, label);
         await exerciseActions(page, width, height, label);
         assert.ok(await page.locator('.viewer-toolbar').evaluate(el=>el.scrollWidth<=el.clientWidth+1),label+': complete viewer toolbar');
-        const fit = await page.locator('#pdfScroll').evaluate(el => ({width:el.clientWidth, content:el.scrollWidth}));
+        // The canvas may have painted the fixture before the text layer finishes.
+        // Measure the scroll container after the renderer and browser layout commit.
+        await page.locator('#pageLoading').waitFor({state:'hidden'});
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        const fit = await page.locator('#pdfScroll').evaluate(el => ({
+          width:el.clientWidth,content:el.scrollWidth,
+          canvas:el.querySelector('canvas')?.clientWidth,
+          host:el.querySelector('.pdf-page-host')?.clientWidth,
+          loading:!el.querySelector('#pageLoading')?.hidden
+        }));
         assert.ok(fit.content <= fit.width + 1,label + ': fit to width ' + JSON.stringify(fit));
         if (language === 'en') assert.match(await page.locator('#fileMeta').innerText(),/1 page$/);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), label + ': page width');

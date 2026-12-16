@@ -25,10 +25,10 @@ The build must verify the `pdfjs-dist` tarball against `dependencies.lock.json`,
 6. Hold Shift and drag a rectangular Area Review; also verify the explicit Area Review mode button.
 7. Add a text review and an area review, then filter the list by type or status. Export filtered Markdown, CSV, and HTML: each should contain only the matching reviews. Choose all reviews and then include the original PDF in HTML; verify the report opens locally and jumps to saved locations.
 8. Export HTML again with **Leave out the PDF and cropped images** checked. Verify text quotes and comments remain but there is no PDF preview, embedded PDF, or cropped image. A JSON backup should still contain both reviews.
-8. With at least one review present, choose another PDF and confirm that a destructive-action prompt appears; cancel once and verify the current review remains.
-9. Confirm no HTTP/HTTPS request is made after the HTML itself is already available locally.
-10. Confirm CSP contains `connect-src 'none'`.
-11. Confirm the original PDF file is not changed.
+9. With at least one review present, choose another PDF and confirm that a destructive-action prompt appears; cancel once and verify the current review remains.
+10. Confirm no HTTP/HTTPS request is made after the HTML itself is already available locally.
+11. Confirm CSP contains `connect-src 'none'`.
+12. Confirm the original PDF file is not changed.
 
 ## Japanese CMap regression
 
