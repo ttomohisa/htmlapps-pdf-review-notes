@@ -51,14 +51,14 @@ It must:
 - Review session JSON can be exported/imported for backup and resume.
 - Review results can be exported as Markdown, UTF-8 CSV, or standalone HTML after confirming counts and editing the output file name.
 - Report exports include all reviews regardless of the review list's filters; filtered navigation does not change export scope.
-- HTML reports embed the original PDF by default so the report is usable as a single received file. The report uses the same bundled PDF.js canvas rendering approach as the app, not the browser-native PDF viewer. Review cards navigate to the saved page/anchor. Users may opt out for a lighter report. Area-review crops remain independently optional.
+- HTML reports embed the source PDF by default only up to 64 MiB. The bundled PDF.js viewer renders it and supports jumping to the saved location. The recipient can save the embedded PDF. Area-review images are enabled by default and remain independently optional even when the source is excluded.
 - Generated HTML reports carry the same favicon as the app.
-- HTML reports are gzip self-compressed automatically when CompressionStream / DecompressionStream are available; export falls back to normal HTML without user action when unavailable or compression fails.
+- HTML reports are uncompressed by default. Optional gzip compression needs CompressionStream and DecompressionStream; fall back to regular HTML if compression is unavailable or fails.
 - Generated HTML reports have no external runtime dependency and provide local Open / Resolved filters.
 - HTML report generation captures one immutable set of source PDF, review contents and anchors, language, filename and export options before asynchronous work starts. It must not mix later edits or another PDF into that report.
 - While HTML generation is pending, disable all report format buttons and export inputs. Close, Escape, backdrop dismissal, or opening another PDF cancels the pending export; late completions/failures cannot download or change newer UI. Release/cancel owned crop renders and file reads when possible. Localized progress/error feedback remains inside the dialog; failures permit retry.
 - Keep the edited basename and options while the same PDF stays open. Opening a new source resets them. Strip known HTML/Markdown/CSV extensions before appending the selected format, sanitize unsafe filename characters, and use a fallback for empty names. This is memory-only, not new persistence.
-- Preserve CSV values exactly: seven columns, UTF-8 BOM, CRLF records, and standard quote escaping. Formula-like text is not rewritten; spreadsheet applications may interpret it, so import untrusted review fields as text.
+- CSV uses seven columns, a UTF-8 BOM, CRLF records, and standard quote escaping. Prefix the original field with an apostrophe when its first non-whitespace character is one of =, +, -, or @.
 - Invalidate stale async work when the source PDF changes.
 - Cancel obsolete render/text-layer tasks during page/source changes.
 - Keep the original PDF unchanged.
@@ -180,6 +180,10 @@ Bulk deletion is not part of v1.0.0.
 
 ## 11. Desktop layout
 
+Show the app icon, name, language toggle and Help button in the header, with no version badge. Use a single short introduction above the file picker, not a second product title. Keep the click target and desktop drop path. Hide the introduction while reviewing a PDF.
+
+The Help dialog opens at the top with device-specific guidance. End with collapsible About this app information: version, UTC build timestamp from the build manifest, MIT terms, and the full PDF.js and Adobe CMap notices. The wider-screen footer shows the version, MIT License and repository link.
+
 Desktop ready state uses two panes:
 
 - PDF viewer: flexible main area.
@@ -208,14 +212,14 @@ Selecting a review:
 
 ## 12. Smartphone model
 
-- Hide only the informational app footer at the existing 820px mobile breakpoint. Preserve functional PDF/Reviews navigation, its safe-area clearance, and the wider-screen footer.
+- Through 820 CSS px, omit the desktop footer, local-processing badge and drop prompt. Keep Choose PDF, privacy and size information, Help, and the functional bottom tabs with safe-area clearance. At 821 px or wider, show both panes again, even when resizing from the Reviews tab.
 
-v1.0.0 keeps the two-destination mobile model:
+The two mobile destinations are:
 
 - **PDF**
 - **Reviews N**
 
-Only one destination is shown at a time under 820 px.
+Only one destination is shown at a time at widths up to and including 820 px.
 
 Filtered review navigation remains beside the PDF viewer within the PDF destination.
 
@@ -314,4 +318,4 @@ Source tests, mocked PDF boundaries, builds, artifact parity checks, and Draft P
 - Treat reviews as unsaved until the latest IndexedDB transaction succeeds. Overlapping writes must be serialized, failed storage warned about, and stale writes must not clear errors for newer changes.
 - Reject stale PDF opens and JSON imports after source changes; require an array of reviews, at most 10,000, in import JSON of at most 50 MiB; reject nonfinite/invalid annotation rectangles and clamp restored pages.
 - CSV exports guard formula-like cells; HTML reports do not embed source PDFs above 64 MiB. PDF.js 6.5.438 and Japanese CMaps remain embedded with no runtime fetches.
-- A successful push to main after merge validates and publishes a versioned tag and GitHub Release, with both HTML builds, ZIP, and SHA-256 checksums. Existing tags and releases are not overwritten.
+- A push to main checks the configured version. Skip existing releases and refuse to move a tag belonging to another commit. Publish a new version only after verification, with both HTML builds, ZIP, and SHA-256 checksums.

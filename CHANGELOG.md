@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Simplify PDF selection and bilingual help. Move version, UTC build time and license details into About this app; retain a compact desktop footer.
+- Keep the PDF and reviews usable when resizing across the mobile breakpoint. Wrap controls on narrow desktops, give the review list more room and restore the viewer when returning to desktop.
+- Clarify export scope, separate PDF and area-image options, CSV handling, and release conditions in both guides.
+
 ### [1.0.5]
 - Refine the mobile PDF toolbar with clearly grouped page, zoom, fit and area-review controls.
 - Fix zoom-out unexpectedly magnifying a fit-width PDF, and prevent stale source/import actions from changing newer documents.

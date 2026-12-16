@@ -1,6 +1,6 @@
 # Offline / Local Processing Verification
 
-PDF Review Notes v1.0.1 is designed to keep the selected PDF and review comments on the device.
+PDF Review Notes is designed to keep the selected PDF and review comments on the device.
 
 ## Build
 
@@ -17,7 +17,7 @@ The build must verify the `pdfjs-dist` tarball against `dependencies.lock.json`,
 
 ## Runtime checks
 
-1. Open `dist/index.html` with `file://`.
+1. Open `dist/index.html` with `file://`. Repeat these steps with `dist/index.self-extract.html`.
 2. Open DevTools Network and clear the log.
 3. Select a PDF.
 4. Navigate pages and change zoom.
@@ -50,7 +50,11 @@ Use a test PDF that declares a non-embedded `HeiseiKakuGo-W5` CID font with `Uni
 
 ## Smartphone checks
 
-At 360–390 px width:
+At 320, 393 and 820 px, in Japanese and English:
+
+- Choose PDF remains available without a desktop drop prompt, version badge, local-processing badge or footer,
+- Help opens at the top each time; About this app shows the version, UTC time and complete licenses. Verify Escape, the close button, backdrop dismissal and scroll locking,
+- switch from Reviews to 821 px and confirm both panes return with no clipped toolbar controls,
 
 - no application-level horizontal scrollbar,
 - PDF / Reviews bottom bar does not cover useful content,
@@ -60,4 +64,4 @@ At 360–390 px width:
 
 ## Notes
 
-v1.0.1 review data is autosaved locally in IndexedDB by PDF SHA-256. Session JSON, Markdown, CSV, and standalone HTML reports are generated locally; no export requires network access.
+Review data is autosaved locally in IndexedDB by PDF SHA-256. Session JSON, Markdown, CSV, and standalone HTML reports are generated locally; no export requires network access.

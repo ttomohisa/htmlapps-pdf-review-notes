@@ -6,192 +6,59 @@
 
 [日本語版 README](README.ja.md)
 
-PDF Review Notes is a local-first PDF review tool. Select text in a PDF, attach a structured review comment, and return to the anchored passage without modifying or uploading the original PDF.
+Attach comments to text or figures in a PDF and jump back to each location without changing the original file.
 
-**Source version: v1.0.5.** GitHub Release is published after the PR is merged and checks pass.
+[Open PDF Review Notes](https://ttomohisa.github.io/htmlapps-pdf-review-notes/) · [Download the latest release](https://github.com/ttomohisa/htmlapps-pdf-review-notes/releases/latest)
 
-## Live demo
+[![A PDF with comments on a passage and a table](assets/screenshot-en.png)](https://ttomohisa.github.io/htmlapps-pdf-review-notes/)
 
-### [Open PDF Review Notes on GitHub Pages](https://ttomohisa.github.io/htmlapps-pdf-review-notes/)
+## Add a review
 
-The initial HTML is delivered by GitHub Pages. After that, the selected PDF and review content are processed in the browser. The app does not upload the PDF or review comments.
+1. Select **Choose PDF**. On desktop you can also drop a PDF onto the page.
+2. Select a passage. For figures or scans, choose **Area review** and draw a box. On desktop, Shift-drag also works.
+3. Pick **Change**, **Question**, **Check**, **Good**, or **Note**. Write your comment and select **Add**.
+4. Select a comment in the list to return to its location. On phones, open **Reviews** at the bottom of the screen.
 
-[![PDF Review Notes screenshot](assets/screenshot-en.png)](https://ttomohisa.github.io/htmlapps-pdf-review-notes/)
+Filter by status or type and sort by page or by the order you added the comments. **Previous review** and **Next review** follow the same filters and order. Mark a review as resolved when you're done. If you delete a review by mistake, choose **Undo** right away.
 
-## Features in v1.0.5
+Enter a page number to jump to that page. The viewer supports zoom, fit width, and fit page. On desktop, Ctrl-scroll to zoom around the pointer.
 
-- Add, edit, delete, and revisit text or rectangular area reviews
-- Track each review as Open or Resolved
-- Autosave per PDF with SHA-256 identification and restore on reopen
-- Export review results as Markdown, UTF-8 CSV, or standalone HTML
-- Export/import session JSON for backup and resume
-- Filter reviews by status and type, and sort them by page or creation order
-- Step through matching reviews with Previous review / Next review beside the PDF viewer
-- PDF.js rendering stays fully local and pinned
-- **Shift + drag** starts a temporary rectangular Area Review on desktop
-- **Ctrl + wheel** zooms the PDF around the pointer position
-- A compact info popover documents the desktop viewer shortcuts without taking permanent toolbar space
-- Autosave status uses plain language rather than exposing internal document IDs
+## Save and resume
 
-## Detailed feature list
+Reviews are saved in this browser's IndexedDB and matched to the PDF by its SHA-256 hash. Reopen the same PDF in the same browser to resume. If autosave fails or you want to switch devices, select **Save JSON** before closing the tab. Open the same PDF and use **Load JSON** to restore the backup. Imports are limited to 50 MiB and 10,000 reviews.
 
-- **Embedded PDF.js viewer** — PDF.js, its worker, and the Japanese CMaps used by common non-embedded Adobe-Japan1 fonts are pinned and embedded into the built HTML; no runtime CDN is used.
-- **Selectable PDF text** — Canvas rendering is paired with a PDF.js Text Layer.
-- **Five review types** — Change, Question, Check, Good, and Note.
-- **PDF-coordinate anchors** — Text selection rectangles are stored in PDF coordinates so highlights can be restored after zoom or page re-rendering.
-- **Review list navigation** — Select a review to jump back to its page and anchored passage.
-- **Filtered review navigation** — Previous review / Next review follows the current status/type filters and Page/Added order, with a localized position/count beside the viewer. It stops at either end and remains available in the mobile PDF view.
-- **Per-PDF autosave** — Reviews are restored automatically when the same PDF is reopened.
-- **Delete with Undo** — Single-review deletion is immediately reversible through the app toast while the same PDF/session stays open. Opening another PDF or replacing the session clears the old Undo action.
-- **Standalone HTML report** — Export a self-contained review result with local Open / Resolved filters. The original PDF is embedded by default and rendered with the same bundled PDF.js viewer style as the app; review cards jump to their saved PDF locations, and the recipient can save the source PDF. Users can opt out for a lighter file.
-- **Consistent page controls** — Previous/next, page input, zoom, fit width, and fit page are handled by the app rather than browser-specific PDF URL fragments.
-- **Desktop and smartphone layouts** — Desktop uses a PDF + review split view; mobile uses PDF / Reviews bottom destinations.
-- **Japanese and English UI** — Switch language without reloading.
-- **Fully local processing** — `connect-src 'none'`, no analytics, upload, cloud storage, or runtime API call.
-- **Single HTML distribution** — The template produces readable and self-extracting standalone HTML variants.
+**Delete save** removes the saved copy for the current PDF and pauses autosave until you close or replace that PDF. You can still export the reviews on screen. Clearing browser data also removes saved copies.
 
-## Usage
+## Share reviews
 
-1. Drop a `.pdf` into the page or choose **Choose PDF**.
-2. Navigate to the passage you want to review.
-3. Drag across selectable PDF text.
-4. Choose **Change / Question / Check / Good / Note** from the review-type menu.
-5. Enter a comment and add the review.
-6. Select a Review Notes item to return to its anchored passage.
-7. Set status/type filters and the review order, then use **Previous review / Next review** beside the PDF to step through matching items. Without an active match, **Next review** starts at the first one; the controls do not wrap.
-8. Delete an item when needed; use **Undo** from the toast to restore it within the same PDF/session.
+Select **Export reviews** to check the counts and filename. **Exports include every review, even when the list is filtered.**
 
-Changing pages manually clears the active review, and the page field shows the actual page after an out-of-range entry. Page/review navigation is ignored while the add/edit review dialog is open, preserving the draft. Viewer keyboard shortcuts leave focused controls, dialogs, and IME composition alone.
+- **Markdown** groups quotes and comments by page.
+- **CSV** uses UTF-8 with a BOM. A leading apostrophe protects against spreadsheet formulas when the first non-whitespace character is `=`, `+`, `-`, or `@`.
+- **HTML** produces a report you can open in a browser. By default it contains the original PDF (up to 64 MiB) and images cropped from area reviews. Recipients can save the embedded PDF. **The PDF and cropped images have separate switches.** Turn both off if you don't want to share either. Text quotes remain in the report.
 
-## Input limits
+HTML report compression is off by default. The recipient needs a browser with `DecompressionStream` to open a compressed report.
 
-- One `.pdf` at a time
-- Maximum size: **250 MiB**
-- Files over **100 MiB** show a performance warning
-- A local `%PDF-` signature check runs before PDF.js loads the document
+## Browser support and limits
 
-## Privacy
+- Targets current Chrome, Edge, Firefox, and Safari. Autosave and compression depend on browser support and storage settings.
+- Open one PDF at a time, up to 250 MiB. Files over 100 MiB trigger a warning. Password-protected PDFs and OCR are not supported.
+- Use area reviews on pages without selectable text. Unusual fonts or character maps can affect rendering and selection. Viewer and crop canvases are capped at 10 million pixels.
 
-The generated app keeps `connect-src 'none'` in its Content Security Policy.
+## Offline use and privacy
 
-The selected PDF and review text:
+The web version downloads the app on first load. The app does not upload PDFs or comments, contact an API, or send analytics (`connect-src 'none'`). To work offline, open the downloaded HTML in your browser. Use the regular HTML if your browser can't open the self-extracting file.
 
-- are not uploaded by the app,
-- are not sent to an API,
-- are not stored on a server,
-- are not used for analytics or telemetry,
-- do not modify the original PDF.
+Open **?** in the header and expand **About this app** at the end of the guide for the app version, UTC build time, and licenses.
 
-The GitHub Pages version still requires the initial HTML request. For disconnected use, open the built `dist/index.html` directly.
+## Development and releases
 
-## Current limitations
+On Windows, run `build-standalone.bat`. The initial build downloads the pinned PDF.js package and verifies its SHA-256. The builder turns `src/index.template.html` into `dist/index.html` and `dist/index.self-extract.html` and synchronizes the readable `pdf-review-notes.html`.
 
-v1.0.0 is the first formal release. The feature set is intentionally focused on reviewing, resuming, and exporting review notes without turning the app into a general PDF editor.
+On a push to `main`, the [release workflow](.github/workflows/release-on-main.yml) reads the version in `app.config.json`. It skips an existing release and stops if the tag points to a different commit. For a new version, successful checks lead to a tag and GitHub Release with both HTML files, a ZIP, and SHA-256 checksums. Opening a pull request does not publish a release.
 
-- Reviews are autosaved in IndexedDB on this device and can be exported/imported as session JSON.
-- Clear saved deletes the current PDF's saved reviews and pauses autosave until you close or replace that PDF. Visible reviews remain available for export; reopen the PDF to start a fresh autosave session.
-- Report export keeps your edited filename while the same PDF stays open and normalizes `.html`, `.md`, and `.csv` extensions. HTML reports use the source, reviews, language, and options captured when you start. Close the dialog or press Esc to cancel a pending report; opening another PDF also cancels it.
-- CSV keeps review text unchanged, including formula-like values. When opening untrusted reviews in a spreadsheet, import the review fields as text.
-- Markdown, CSV, and HTML exports include all reviews. List filters limit the review list and Previous/Next review navigation, not the exported reviews.
-- Markdown / CSV contain review results only. HTML reports embed the original PDF by default, with an option to exclude it for a lighter report.
-- Area-review crops can optionally be embedded in the HTML report as data images for quick visual reference.
-- Standalone HTML reports are gzip self-compressed automatically when the browser supports it; otherwise export falls back to normal HTML automatically.
-- PDF.js runs from embedded assets; `file://` uses the embedded fake-worker path so it does not depend on a cross-origin worker URL.
-- Image-only scanned PDFs, figures, and charts can be reviewed with Area review rectangles.
-- Password-protected PDFs are not supported in this milestone.
-- PDF.js main/worker code plus `UniJIS-UCS2-H` and `Adobe-Japan1-UCS2` CMaps are embedded in v1.0.0. This covers PDFs such as non-embedded `HeiseiKakuGo-W5` Japanese documents. Other unusual CMaps, standard-font resources, ICC profiles, or codec assets may still have rendering limitations. The app does not fall back to a network resource.
-
-## Development history
-
-| Version | Milestone |
-| --- | --- |
-| v0.1.0 | PDF Viewer Foundation |
-| v0.2.0 | Text Review |
-| v0.3.0 | Review Workflow |
-| v0.4.0 | Area Review |
-| v0.5.0 | Persistence / Resume |
-| v0.6.0 | Markdown / CSV Export |
-| v0.7.0 | Standalone HTML Review Report |
-| v0.8.0 | UI / UX Finish |
-| v0.9.0 | Release Candidate / Regression |
-| v1.0.0 | Formal Release |
-| v1.0.1 | Consistent EN / JA header controls |
-| v1.0.2 | Icon normalization |
-| v1.0.3 | Narrow viewer controls |
-| v1.0.4 | Modal scroll locking |
-| **v1.0.5** | **Persistence, PDF.js update, report compatibility** |
-
-See [APP_SPEC.md](APP_SPEC.md) for the product contract.
-
-## Development
-
-```text
-.
-├─ AGENTS.md
-├─ APP_SPEC.md
-├─ app.config.json
-├─ dependencies.json
-├─ dependencies.lock.json
-├─ assets/
-├─ src/index.template.html
-├─ build-standalone.bat
-├─ build-standalone.ps1
-└─ dist/
-```
-
-### Build on Windows
-
-```bat
-build-standalone.bat
-```
-
-The first build downloads the exact dependency tarball pinned by the lock file, verifies its SHA-256, embeds the configured PDF.js main/worker and Japanese CMap assets, and generates both standalone HTML variants.
-
-## Dependencies
-
-| Library | Version | License | Purpose |
-| --- | ---: | --- | --- |
-| PDF.js (`pdfjs-dist`) | 6.5.438 | Apache-2.0 | PDF parsing/rendering, selectable text layer, PDF/view coordinates, bundled Japanese CMaps |
-
-See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-
-## Browser support
-
-Target: current desktop/mobile Chromium, Firefox, and Safari supported by the pinned PDF.js build and the Browser Kitty standalone runtime.
-
-## Contributing
-
-Bug reports and feature proposals are welcome through GitHub Issues. See [CONTRIBUTING.md](CONTRIBUTING.md).
+[Product spec](APP_SPEC.md) · [Offline checks](VERIFY_OFFLINE.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
 ## License
 
-Copyright © 2026 ttomohisa
-
-Licensed under the [MIT License](LICENSE).
-
-### Responsive dialogs and controls
-
-Wrap narrow-screen PDF controls into separate rows so page navigation, area review, fit modes, and zoom stay reachable.
-
-Modal dialogs keep the background document stationary until closed.
-
-## Changes in v1.0.5
-
-- Autosave failures now warn users and offer a JSON backup; do not close the tab before exporting unsaved work.
-- PDF viewer/area screenshot canvas buffers are limited to 10 million pixels; very large pages may display at lower resolution.
-- PDFs over 64 MiB cannot be included in HTML reports; other report formats and review-only HTML remain available.
-- HTML report compression is optional and off by default. Compressed reports need `DecompressionStream` in the receiving browser.
-- PDF.js updates to 6.5.438 (Issue #1), with worker and Japanese CMaps embedded at build time.
-
-### Automatic releases
-
-After a pull request is merged into `main`, GitHub Actions validates the committed source and publishes a tag and GitHub Release for the version in `app.config.json` (currently targeting `v1.0.5`). Release assets include the readable and self-extracting HTML files, a ZIP with documentation and licensing, and SHA-256 checksums. Existing tags/releases are not overwritten. Pull requests themselves do not publish releases.
-
-### Release review checklist
-
-- Verify the narrow PDF toolbar and review cards in Japanese and English; check the 320px layout and mobile bottom tabs.
-- Check opening a PDF, text/area annotations, editing, resolution, confirming deletion, Undo, autosave/restore, JSON import/export, CSV/Markdown and HTML report generation.
-- When autosave is incomplete or unavailable, export the review JSON before replacing the PDF; browser storage is not a guaranteed backup.
-- HTML exports only embed source PDFs up to 64 MiB. JSON imports are capped at 50 MiB and 10,000 reviews. User files are never uploaded by the app.
-- CSV content beginning with spreadsheet formula prefixes is escaped to avoid accidental formula evaluation.
-- Chromium CI is automated. Safari/iOS and representative Japanese-font/scanned PDFs still need manual release checks.
+© 2026 ttomohisa · [MIT License](LICENSE). Includes PDF.js (`pdfjs-dist` 6.5.438, Apache-2.0) and Japanese CMaps. See [Third-party notices](THIRD_PARTY_NOTICES.md).

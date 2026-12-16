@@ -105,6 +105,35 @@ async function exerciseActions(page, width, height, label) {
   if((width===320&&height===568&&label.includes(' ja '))||(width===1360&&height===900&&label.includes(' en '))) await exerciseReviewWorkflow(page,width,height,label);
 }
 
+async function checkShell(page, width, language, label) {
+  const phone = width <= PHONE_WIDTH;
+  const title = page.locator('.brand-name');
+  assert.equal(await title.innerText(), 'PDF Review Notes', label + ': no header version');
+  assert.ok(await title.evaluate(el => el.scrollWidth <= el.clientWidth + 1), label + ': title fits');
+  assert.equal(await page.locator('[data-i18n="emptyTitle"]').isVisible(), !phone, label + ': desktop drag hint');
+  assert.equal(await page.locator('#chooseButton').isVisible(), true, label + ': file picker remains available');
+  assert.equal(await page.locator('.app-footer a').getAttribute('href'), 'https://github.com/ttomohisa/htmlapps-pdf-review-notes');
+  const version = require('../app.config.json').version;
+  assert.equal(await page.locator('#footerVersion').textContent(), 'v'+version);
+  await page.locator(HELP).click();
+  const about = page.locator('#helpDialog .build-details');
+  await about.locator('summary').first().click();
+  assert.equal(await about.locator('#buildVersion').innerText(), 'v'+version);
+  assert.match(await about.locator('#builtAt').innerText(), /^[0-9-]+ [0-9:]+ UTC$/);
+  assert.equal(await about.locator('summary').first().innerText(), language === 'ja' ? 'アプリ情報' : 'About this app');
+  assert.equal(await about.locator('.license-details').count(), 2);
+  await about.locator('.license-details summary').last().click();
+  const last = about.locator('#cmapLicenseText');
+  await last.evaluate(el=>el.scrollIntoView({block:'end'}));
+  assert.ok(await last.evaluate(el => el.getBoundingClientRect().bottom <= el.closest('.dialog-body').getBoundingClientRect().bottom+1), label + ': CMap license reachable');
+  assert.ok(await page.locator('.help-dialog-body').evaluate(el=>el.scrollWidth<=el.clientWidth+1),label+': long license text wraps');
+  await page.keyboard.press('Escape');
+  await page.locator(HELP).click();
+  assert.equal(await page.locator('.help-dialog-body').evaluate(el=>el.scrollTop), 0, label + ': Help reopens at the top');
+  assert.equal(await page.locator('#helpDialog details[open]').count(), 0);
+  await page.locator(CLOSE).click();
+}
+
 async function main() {
   fs.mkdirSync(artifacts, {recursive:true});
   const browser = await chromium.launch();
@@ -136,13 +165,23 @@ async function main() {
           const box = await badge.boundingBox(), text = await page.locator('[data-i18n="localBadge"]').boundingBox();
           assert.ok(box && text && box.x >= 0 && box.x + box.width <= width + 1 && text.x >= box.x && text.x + text.width <= box.x + box.width + 1, label + ': local-processing badge fits');
         }
+        await checkShell(page, width, language, label);
         await exerciseActions(page, width, height, label);
+        assert.ok(await page.locator('.viewer-toolbar').evaluate(el=>el.scrollWidth<=el.clientWidth+1),label+': complete viewer toolbar');
+        assert.ok(await page.locator('#pdfScroll').evaluate(el=>el.scrollWidth<=el.clientWidth+1),label+': fit to width');
+        if (language === 'en') assert.match(await page.locator('#fileMeta').innerText(),/1 page$/);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), label + ': page width');
         // Responsive changes must not leave the informational footer in a stale state.
+        if (isPhone(width,height)) {
+          await page.locator('#mobileReviewsTab').click();
+          await page.waitForTimeout(180); // let the hidden viewer settle before crossing the breakpoint
+        }
         await page.setViewportSize({width:PHONE_WIDTH + 1, height});
+        await page.locator('#viewerPane').waitFor({state:'visible'});
         assert.equal(await page.locator('.app-footer').isVisible(), !isPhone(PHONE_WIDTH + 1, height), label + ': wider resize');
         await page.setViewportSize({width:PHONE_WIDTH, height});
         assert.equal(await page.locator('.app-footer').isVisible(), false, label + ': phone resize');
+        if (isPhone(width,height)) await page.locator('#mobilePdfTab').click();
         await page.setViewportSize({width,height});
         // Capture the actual viewport after resize, not a stitched full-page image of fixed controls.
         await page.evaluate(() => window.scrollTo(0, 0));
@@ -156,7 +195,7 @@ async function main() {
         await body.evaluate(el => { el.scrollTop = el.scrollHeight; });
         assert.equal(await body.evaluate(el => getComputedStyle(el).overflowY), 'auto', label + ': Help scroll remains inside the dialog');
         assert.equal(await page.locator('#helpDialog').evaluate(el => getComputedStyle(el).overflowY), 'hidden', label + ': outer Help frame never shows the scrollbar');
-        const finalItem = page.locator('#helpDialog .dialog-body p:visible, #helpDialog .dialog-body li:visible').last();
+        const finalItem = page.locator('#helpDialog .build-details > summary');
         const end = await finalItem.evaluate(el => { const r = el.getBoundingClientRect(), b = el.closest('.dialog-body').getBoundingClientRect(), d = el.closest('dialog').getBoundingClientRect(); return {top:r.top,bottom:r.bottom,clipTop:Math.max(0,b.top,d.top),clipBottom:Math.min(innerHeight,b.bottom,d.bottom)}; });
         assert.ok(end.top >= end.clipTop - 1 && end.bottom <= end.clipBottom + 1, label + ': final Help guidance reachable ' + JSON.stringify(end));
         assert.ok(await body.evaluate(el => el.scrollWidth <= el.clientWidth + 1), label + ': Help width');
