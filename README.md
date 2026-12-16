@@ -25,7 +25,7 @@ Enter a page number to jump to that page. The viewer supports zoom, fit width, a
 
 ## Save and resume
 
-Reviews are saved in this browser's IndexedDB and matched to the PDF by its SHA-256 hash. Reopen the same PDF in the same browser to resume. If autosave fails or you want to switch devices, select **Save JSON** before closing the tab. Open the same PDF and use **Load JSON** to restore the backup. Imports are limited to 50 MiB and 10,000 reviews.
+Reviews are saved in this browser's IndexedDB and matched to the PDF by its SHA-256 hash. Wait for **Saving…** to change to **Autosaved** with a time before closing the tab. Reopen the same PDF in the same browser to resume. If autosave fails or you want to switch devices, select **Save JSON** before closing the tab. Open the same PDF and use **Load JSON** to restore the backup. Imports are limited to 50 MiB and 10,000 reviews.
 
 **Delete save** removes the saved copy for the current PDF and pauses autosave until you close or replace that PDF. You can still export the reviews on screen. Clearing browser data also removes saved copies.
 

@@ -136,7 +136,9 @@ async function checkShell(page, width, language, label) {
 
 async function main() {
   fs.mkdirSync(artifacts, {recursive:true});
-  const browser = await chromium.launch();
+  // Exercise classic scrollbars too: a newly rendered tall page must not
+  // briefly add a horizontal scrollbar when the vertical one first appears.
+  const browser = await chromium.launch({ignoreDefaultArgs:['--hide-scrollbars']});
   try {
     const cases = [];
     for (const language of ['ja', 'en']) {
@@ -168,7 +170,8 @@ async function main() {
         await checkShell(page, width, language, label);
         await exerciseActions(page, width, height, label);
         assert.ok(await page.locator('.viewer-toolbar').evaluate(el=>el.scrollWidth<=el.clientWidth+1),label+': complete viewer toolbar');
-        assert.ok(await page.locator('#pdfScroll').evaluate(el=>el.scrollWidth<=el.clientWidth+1),label+': fit to width');
+        const fit = await page.locator('#pdfScroll').evaluate(el => ({width:el.clientWidth, content:el.scrollWidth}));
+        assert.ok(fit.content <= fit.width + 1,label + ': fit to width ' + JSON.stringify(fit));
         if (language === 'en') assert.match(await page.locator('#fileMeta').innerText(),/1 page$/);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), label + ': page width');
         // Responsive changes must not leave the informational footer in a stale state.

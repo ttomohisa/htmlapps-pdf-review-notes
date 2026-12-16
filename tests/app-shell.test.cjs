@@ -40,3 +40,9 @@ test('offline app contains complete app, PDF.js, and Adobe CMap notices', () => 
   }
 });
 
+
+test('the autosave indicator does not claim success before the transaction completes', () => {
+  const pending = [...source.matchAll(/sessionStatusReady:'([^']+)'/g)].map(m => m[1]);
+  assert.deepEqual(pending,['自動保存中…','Saving…']);
+  assert.match(source,/state\.lastSavedAt&&state\.savedRevision===state\.saveRevision\)text=fmt\(t\('sessionStatusSaved'\)/);
+});

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Reserve the viewer scrollbar gutter when fitting pages and distinguish pending saves from completed saves.
 - Simplify PDF selection and bilingual help. Move version, UTC build time and license details into About this app; retain a compact desktop footer.
 - Keep the PDF and reviews usable when resizing across the mobile breakpoint. Wrap controls on narrow desktops, give the review list more room and restore the viewer when returning to desktop.
 - Clarify export scope, separate PDF and area-image options, CSV handling, and release conditions in both guides.
