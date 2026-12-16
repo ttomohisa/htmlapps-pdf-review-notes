@@ -33,7 +33,7 @@ If an app uses `components/webrtc-qr-pairing.html`, treat the paired browser as 
 
 ## Input files
 
-PDF Review Notes stores quotes and comments in this device's IndexedDB. **Clear saved** deletes the current PDF's saved record and pauses its autosave until another PDF is opened (or the same PDF is reopened). Visible reviews remain in memory for explicit export. Pending writes are checked against the source generation before starting a database transaction, and page-close persistence respects the deletion choice.
+PDF Review Notes stores quotes and comments in this device's IndexedDB. **Delete save** deletes the current PDF's saved record and pauses its autosave until another PDF is opened (or the same PDF is reopened). Visible reviews remain in memory for explicit export. Pending writes are checked against the source generation before starting a database transaction, and page-close persistence respects the deletion choice.
 
 Applications created from this template may parse untrusted local files. Implementations should:
 
@@ -56,3 +56,5 @@ Before adding or upgrading a package:
 - Refresh the selected lock entry with the dependency scripts; never hand-edit a lock hash to bypass a mismatch.
 - Rebuild with a clean cache.
 - Test with the network disabled.
+
+HTML reports can contain the original PDF and cropped area-review images. Review the attachments before sharing. Omitting both does not remove text quotes, comments, or the original filename. A JSON backup contains all reviews regardless of list filters.

@@ -77,7 +77,7 @@ test('autosave marks only the newest revision as persisted',async()=>{
  const state={generation:1,file:{name:'A.pdf'},sessionKey:'hash',sessionPersistenceDisabled:false,sessionPersistenceError:false,saveRevision:0,savedRevision:-1,lastSavedAt:'',autosaveTimer:0};
  const pending=deferred(),record={id:'hash',savedAt:'today'};let puts=0;
  const ctx=vm.createContext({state,setTimeout:()=>1,clearTimeout(){},updateSessionStatus(){},buildSessionRecord:()=>record,idbPut:()=>{puts++;return puts===1?pending.promise:Promise.resolve(record)},AppToast:{show(){}},setStatus(){},t:x=>x});
- vm.runInContext(section('function scheduleAutosave()','async function restoreSavedSession()'),ctx);
+ vm.runInContext(section('function scheduleAutosave(','async function restoreSavedSession()'),ctx);
  ctx.scheduleAutosave();const first=ctx.persistSession();ctx.scheduleAutosave();
  pending.resolve(record);await first;
  assert.equal(state.saveRevision,2);assert.equal(state.savedRevision,-1);assert.equal(state.lastSavedAt,'');

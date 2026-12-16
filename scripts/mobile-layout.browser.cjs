@@ -84,6 +84,37 @@ async function exerciseReviewWorkflow(page, width, height, label) {
   assert.match(csv.suggestedFilename(),/\.csv$/,label+': CSV is downloaded');
   const csvData=fs.readFileSync(await csv.path(),'utf8');
   assert.match(csvData,/Updated release audit note/);
+
+  // A full backup is independent of the list filter; export only the selected report set.
+  data.reviews[0].type='check';
+  data.reviews.push({...data.reviews[0],id:'other-review',type:'question',targetType:'text',quote:'Other quote',comment:'Unselected review'});
+  await page.locator('#sessionInput').setInputFiles({name:'review-fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
+  await page.locator('#appConfirmOk').click();
+  await page.locator('#reviewTypeFilter').selectOption('check');
+  await page.locator('#openExportButton').click();
+  const scope=page.locator('#exportScope');
+  assert.equal(await scope.inputValue(),'all');
+  assert.match(await page.locator('#exportScopeAll').textContent(), /2/);
+  await scope.selectOption('filtered');
+  assert.equal(await page.locator('#exportTotalCount').textContent(),'1');
+  await page.locator('#omitAttachments').check();
+  const exportButton=page.locator('#exportHtmlButton');
+  const exportBox=await exportButton.boundingBox();
+  assert.ok(exportBox&&exportBox.y+exportBox.height<=height+1,label+': export actions stay in view');
+  const [report]=await Promise.all([page.waitForEvent('download'),exportButton.click()]);
+  const text=fs.readFileSync(await report.path(),'utf8');
+  assert.match(text,/Updated release audit note/);
+  assert.doesNotMatch(text,/Unselected review|Other quote|data:image\/jpeg;base64,|id="embeddedPdfData"/);
+  await page.locator('#reviewTypeFilter').selectOption('good');
+  await page.locator('#openExportButton').click();
+  await scope.selectOption('filtered');
+  assert.equal(await page.locator('#exportTotalCount').textContent(),'0');
+  for(const key of ['#exportMarkdownButton','#exportCsvButton','#exportHtmlButton']){
+    assert.equal(await page.locator(key).isDisabled(),true,label+': empty filtered export is unavailable');
+  }
+  await scope.selectOption('all');
+  assert.equal(await exportButton.isDisabled(),false,label+': all reviews can still be exported');
+  await page.keyboard.press('Escape');
 }
 async function exerciseActions(page, width, height, label) {
   await page.locator('#fileInput').setInputFiles({name:'synthetic.pdf', mimeType:'application/pdf', buffer:syntheticPdf()});

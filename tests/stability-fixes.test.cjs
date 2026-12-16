@@ -19,7 +19,7 @@ test('rapid PDF source replacement skips stale resets and serializes disposal',a
   assert.equal(await old,null);assert.equal(await fresh,2);assert.equal(disposals,2);assert.equal(state.generation,2);
 });
 test('HTML compatibility options and embedding limit remain explicit',()=>{
-  assert.match(source,/<input id="compressReport" type="checkbox">/);
+  assert.match(source,/<input id="compressReport" type="checkbox"[^>]*>/);
   assert.match(source,/snapshot\.compressReport&&typeof CompressionStream/);
   assert.match(source,/state\.file\?\.size>64\*1024\*1024/);
 });
@@ -33,5 +33,5 @@ test('new PDF.js runs without external worker rendering or WASM downloads',()=>{
 });
 
 test('oversized PDF remains excluded when export retries after a failure',()=>{
-  assert.match(source,/if\(!busy&&state\.file\?\.size>64\*1024\*1024\)els\.includePdf\.disabled=true/);
+  assert.match(source,/els\.includePdf\.disabled=busy\|\|empty\|\|omitting\|\|state\.file\?\.size>64\*1024\*1024/);
 });

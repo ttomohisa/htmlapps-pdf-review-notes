@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-PDF Review Notes v1.0.5 embeds the following runtime library and selected package assets at build time.
+PDF Review Notes v1.1.0 embeds the following runtime library and selected package assets at build time.
 
 ## PDF.js / pdfjs-dist 6.5.438
 

@@ -25,17 +25,17 @@ Enter a page number to jump to that page. The viewer supports zoom, fit width, a
 
 ## Save and resume
 
-Reviews are saved in this browser's IndexedDB and matched to the PDF by its SHA-256 hash. Wait for **Saving…** to change to **Autosaved** with a time before closing the tab. Reopen the same PDF in the same browser to resume. If autosave fails or you want to switch devices, select **Save JSON** before closing the tab. Open the same PDF and use **Load JSON** to restore the backup. Imports are limited to 50 MiB and 10,000 reviews.
+Saving starts as soon as you add or change a review. Wait for **Autosaved** and the time before closing the tab. The browser may warn you if changes are still unsaved, but a force close can lose them. Reopen the same PDF in the same browser to resume. For another device or if saving fails, use **Back up all** to save every review to JSON, even when the list is filtered. Open the same PDF and choose **Load JSON** to restore it. Imports are limited to 50 MiB and 10,000 reviews.
 
 **Delete save** removes the saved copy for the current PDF and pauses autosave until you close or replace that PDF. You can still export the reviews on screen. Clearing browser data also removes saved copies.
 
 ## Share reviews
 
-Select **Export reviews** to check the counts and filename. **Exports include every review, even when the list is filtered.**
+Select **Export reviews** and check the count and filename. The default is **All reviews**. Choose **Filtered reviews** to export only the current matches as Markdown, CSV, or HTML.
 
 - **Markdown** groups quotes and comments by page.
 - **CSV** uses UTF-8 with a BOM. A leading apostrophe protects against spreadsheet formulas when the first non-whitespace character is `=`, `+`, `-`, or `@`.
-- **HTML** produces a report you can open in a browser. By default it contains the original PDF (up to 64 MiB) and images cropped from area reviews. Recipients can save the embedded PDF. **The PDF and cropped images have separate switches.** Turn both off if you don't want to share either. Text quotes remain in the report.
+- **HTML** produces a report you can open in a browser. By default it contains the original PDF (up to 64 MiB) and images cropped from area reviews. Recipients can save the embedded PDF. **Leave out the PDF and cropped images** excludes both. You can also turn them off separately. Quotes, comments, and the original filename stay in the report, so check them before sharing.
 
 HTML report compression is off by default. The recipient needs a browser with `DecompressionStream` to open a compressed report.
 

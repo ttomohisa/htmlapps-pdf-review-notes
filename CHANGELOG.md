@@ -1,11 +1,15 @@
 # Changelog
 
-## Unreleased
+## [1.1.0]
+
+- Start saving committed review changes immediately and guard against leaving with unsaved reviews, without prompting for navigation preferences.
+- Export only the filtered reviews to Markdown, CSV, or HTML when selected. Keep all reviews as the default and JSON as a full backup.
+- Let reviewers omit both the original PDF and cropped images from an HTML report in one step. Quotes and comments stay in the report.
 
 - Reserve the viewer scrollbar gutter when fitting pages and distinguish pending saves from completed saves.
 - Simplify PDF selection and bilingual help. Move version, UTC build time and license details into About this app; retain a compact desktop footer.
 - Keep the PDF and reviews usable when resizing across the mobile breakpoint. Wrap controls on narrow desktops, give the review list more room and restore the viewer when returning to desktop.
-- Clarify export scope, separate PDF and area-image options, CSV handling, and release conditions in both guides.
+- Streamline the export dialog, including accessible option counts and format buttons reachable in short viewports.
 
 ### [1.0.5]
 - Refine the mobile PDF toolbar with clearly grouped page, zoom, fit and area-review controls.
