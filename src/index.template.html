@@ -511,7 +511,9 @@ function updateExportDialog(){
   els.exportTotalCount.textContent=String(reviews.length);els.exportOpenCount.textContent=String(open);els.exportResolvedCount.textContent=String(reviews.length-open);
   els.exportNoMatches.hidden=Boolean(reviews.length);els.htmlCustomSettings.hidden=omitting;
   els.includeAreaImagesOption.hidden=!reviews.some(item=>item.targetType==='area');
-  if(els.pdfEmbedLargeWarning){els.pdfEmbedLargeWarning.hidden=omitting||!(state.file?.size>64*1024*1024);els.pdfEmbedLargeWarning.textContent=t('pdfEmbedTooLarge')}
+  const tooLarge=state.file?.size>64*1024*1024;
+  if(tooLarge)els.includePdf.checked=false;
+  if(els.pdfEmbedLargeWarning){els.pdfEmbedLargeWarning.hidden=omitting||!tooLarge;els.pdfEmbedLargeWarning.textContent=t('pdfEmbedTooLarge')}
   if(state.exportJob)els.exportStatus.textContent=t('reportBuilding');
   setExportBusy(Boolean(state.exportJob));
 }

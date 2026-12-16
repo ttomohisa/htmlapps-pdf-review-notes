@@ -138,3 +138,15 @@ test('the compressed report uses the chosen language and an offline loading page
  assert.match(out,/<html lang="ja">/);assert.match(out,/レポートを開いています/);
  assert.match(out,/connect-src 'none'/);assert.doesNotMatch(out,/\.innerHTML\s*=/);
 });
+
+test('PDF over the embedding limit is visibly excluded and still allows a cropped-image report', async () => {
+ const h=harness(),limit=64*1024*1024;
+ h.state.file.size=limit;h.state.reviews[0].targetType='area';h.els.includeAreaImages.checked=true;h.els.pdfEmbedLargeWarning={hidden:true,textContent:''};
+ h.ctx.updateExportDialog();assert.equal(h.els.includePdf.disabled,false);assert.equal(h.ctx.captureReportSnapshot().includePdf,true);
+ h.state.file.size=limit+1;h.ctx.updateExportDialog();
+ assert.equal(h.els.includePdf.checked,false);assert.equal(h.els.includePdf.disabled,true);assert.equal(h.els.pdfEmbedLargeWarning.hidden,false);
+ assert.equal(h.ctx.captureReportSnapshot().includePdf,false);assert.equal(h.ctx.captureReportSnapshot().includeAreaImages,true);
+ h.ctx.captureAreaReviewImages=async()=>new Map([['review-1','data:image/jpeg;base64,TEST']]);
+ await h.ctx.exportHtmlReport();
+ const html=await downloadedText(h);assert.doesNotMatch(html,/id="embeddedPdfData"/);assert.match(html,/data:image\/jpeg;base64,TEST/);
+});
