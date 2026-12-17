@@ -22,7 +22,7 @@ The build must verify the `pdfjs-dist` tarball against `dependencies.lock.json`,
 3. Select a PDF.
 4. Navigate pages and change zoom.
 5. Select text, add a review, open it from Review Notes, delete it, and Undo.
-6. Hold Shift and drag a rectangular Area Review; also verify the explicit Area Review mode button.
+6. Choose Area review, zoom and scroll to part of the page, then draw a box with a finger or mouse. Try drawing in the opposite direction and canceling an in-progress gesture. Choose Exit area and verify that normal touch scrolling returns. On desktop also verify Shift-drag.
 7. Add a text review and an area review, then filter the list by type or status. Export filtered Markdown, CSV, and HTML: each should contain only the matching reviews. Choose all reviews and then include the original PDF in HTML; verify the report opens locally and jumps to saved locations.
 8. Export HTML again with **Leave out the PDF and cropped images** checked. Verify text quotes and comments remain but there is no PDF preview, embedded PDF, or cropped image. A JSON backup should still contain both reviews.
 9. With at least one review present, choose another PDF and confirm that a destructive-action prompt appears; cancel once and verify the current review remains.

@@ -39,7 +39,8 @@ It must:
 - Reject files larger than 250 MiB and warn above 100 MiB.
 - Render the current PDF page with embedded PDF.js.
 - Render a selectable PDF.js Text Layer over the canvas.
-- Provide previous/next page, page input, zoom, fit width, and fit page controls.
+- Provide previous/next page, page input, zoom, fit width, and fit page controls in a compact toolbar. Keep the same tab and visual order. On narrow layouts group page/zoom on one row and fit/area-review on the next, with 44 px touch targets for the toolbar buttons.
+- An active area-review mode owns a single pointer that starts on the PDF; the browser handles normal touch scrolling outside that mode. An interrupted, tiny, or canceled rectangle never opens a review. Resize, navigation, or hiding the viewer discards unfinished geometry. The same toggle exits the mode; the desktop Shift-drag shortcut remains.
 - Let the user select text and choose one of five review types: Change / Question / Check / Good / Note.
 - Require a comment before a review is added.
 - Store each review in memory with page, exact quote, PDF-space rectangles, type, comment, timestamps, and `open` as the initial status.

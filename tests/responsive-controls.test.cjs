@@ -11,15 +11,22 @@ function rule(selector) {
 }
 // Source contracts guard the geometry root cause. Actual English/JA layout,
 // native Tab/zoom and input -> review -> export are checked in Chromium.
-test('mobile PDF toolbar aligns page/zoom and fit/area in two rows',()=>{
- assert.match(rule('.viewer-toolbar'),/grid-template-rows:\s*44px\s+44px/);
- assert.match(rule('.viewer-controls'),/display:\s*contents/);
- assert.match(rule('.viewer-controls>.mode-switch'),/grid-row:\s*2/);
- assert.match(rule('.viewer-controls>.zoom-stepper'),/grid-row:\s*1/);
- assert.match(rule('.area-toolbar-group'),/grid-row:\s*2/);
- assert.match(rule('.page-toolbar-group'),/grid-row:\s*1/);
- assert.match(rule('.mode-switch .mode-button .mode-label-mobile'),/display:\s*inline/);
- assert.match(rule('.zoom-stepper .zoom-value-button'),/min-width:\s*54px/);
+test('the mobile toolbar pairs page/zoom and fit/area in compact, flat rows',()=>{
+ assert.match(css,/@media\(max-width:1199px\)\{\s*\.viewer-toolbar\{[^}]*grid-template-areas:"pages zoom" "fit area"/);
+ assert.match(rule('.viewer-toolbar'),/--toolbar-hit:44px/);
+ assert.match(css,/\.viewer-toolbar \.toolbar-button,\.viewer-toolbar \.zoom-value-button\{[^}]*height:var\(--toolbar-hit\)[^}]*border:0/);
+ assert.match(css,/\.page-toolbar-group\{grid-area:pages;justify-self:start/);
+ assert.match(css,/\.mode-switch\{grid-area:fit/);
+ assert.match(css,/\.area-toolbar-group\{grid-area:area/);
+ assert.match(rule('.mode-label-mobile'),/display:\s*inline/);
+ assert.match(rule('.viewer-toolbar .zoom-value-button'),/min-width:\s*44px/);
+});
+test('only the active area layer owns a touch gesture on the app page',()=>{
+ assert.match(css,/\.area-layer\.is-active\{[^}]*touch-action:none/);
+ assert.doesNotMatch(css,/\.pdf-scroll\{[^}]*touch-action:none/);
+ assert.match(source,/class="area-exit-icon"/);
+ assert.match(source,/areaLabel\.textContent=t\(state\.areaMode\?'areaReviewExit':'areaReviewCompact'\)/);
+ assert.doesNotMatch(source,/id="areaModeBanner"/);
 });
 test('empty review navigation hides on phone',()=>{
  assert.match(rule('.review-navigation.is-empty'),/display:\s*none/);

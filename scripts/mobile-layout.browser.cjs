@@ -9,13 +9,16 @@ const PHONE_WIDTH = 820;
 const HELP = "#helpButton", LANGUAGE = "#languageButton", CLOSE = "#closeHelpButton";
 const artifacts = path.resolve('test-results/mobile-layout');
 
-function syntheticPdf() {
+function syntheticPdf(pageCount=1) {
   const stream = '0.09 0.38 0.31 rg 30 30 140 60 re f\n';
-  const objects = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>', '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 240] /Resources << >> /Contents 4 0 R >>', `<< /Length ${Buffer.byteLength(stream)} >>\nstream\n${stream}endstream`];
+  const pages=Array.from({length:pageCount},(_,i)=>i+3),streamId=pageCount+3;
+  const objects=['<< /Type /Catalog /Pages 2 0 R >>',`<< /Type /Pages /Kids [${pages.map(i=>i+' 0 R').join(' ')}] /Count ${pageCount} >>`,
+    ...pages.map(()=>`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 240] /Resources << >> /Contents ${streamId} 0 R >>`),
+    `<< /Length ${Buffer.byteLength(stream)} >>\nstream\n${stream}endstream`];
   let data = '%PDF-1.4\n'; const offsets = [0];
   objects.forEach((value, index) => { offsets.push(Buffer.byteLength(data)); data += `${index + 1} 0 obj\n${value}\nendobj\n`; });
   const xref = Buffer.byteLength(data);
-  data += `xref\n0 5\n0000000000 65535 f \n${offsets.slice(1).map(n => String(n).padStart(10,'0') + ' 00000 n \n').join('')}trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  data += `xref\n0 ${offsets.length}\n0000000000 65535 f \n${offsets.slice(1).map(n => String(n).padStart(10,'0') + ' 00000 n \n').join('')}trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
   return Buffer.from(data);
 }
 function isPhone(width, height) { return width <= PHONE_WIDTH; }
@@ -41,15 +44,20 @@ async function checkMobileToolbar(page, width, height, label) {
   assert.ok(fit.y>=pages.y+pages.height-2,label+': clear separation between mobile rows');
   assert.ok(pages.x+pages.width<=zoom.x+2,label+': page navigation does not overlap zoom');
   assert.ok(fit.x+fit.width<=area.x+2,label+': fit controls do not overlap area review');
-  for(const id of ['#previousPageButton','#nextPageButton','#zoomOutButton','#zoomInButton','#fitPageButton','#fitWidthButton','#areaReviewModeButton']) {
+  for(const id of ['#previousPageButton','#nextPageButton','#zoomOutButton','#zoomResetButton','#zoomInButton','#fitPageButton','#fitWidthButton','#areaReviewModeButton']) {
     const b=await page.locator(id).boundingBox();
-    assert.ok(b&&b.height>=40&&b.width>=35,label+': touch target '+id+' at least 35x40 px');
+    assert.ok(b&&b.height>=43.5&&b.width>=43.5,label+': touch target '+id+' at least 44x44 px');
   }
   assert.equal(await page.locator('.review-navigation').isVisible(),false,label+': unused review navigation hidden');
 }
 async function exerciseReviewWorkflow(page, width, height, label) {
   const area=page.locator('#areaReviewModeButton');
   await area.click();assert.equal(await area.getAttribute('aria-pressed'),'true',label+': area mode starts');
+  if(!isPhone(width,height)){
+    await page.keyboard.press('Escape');
+    assert.equal(await area.getAttribute('aria-pressed'),'false',label+': Escape works with the area button focused');
+    await area.click();
+  }
   const layer=page.locator('#areaLayer');await layer.scrollIntoViewIfNeeded();
   const b=await layer.boundingBox();assert.ok(b&&b.width>95&&b.height>95,label+': selectable area exists');
   const x=b.x+Math.min(25,b.width/4),y=b.y+Math.min(25,b.height/4);
@@ -165,12 +173,143 @@ async function checkShell(page, width, language, label) {
   await page.locator(CLOSE).click();
 }
 
+
+// Chrome's touch input goes through browser gesture arbitration, unlike a mouse
+// or a scripted PointerEvent. Only a live rectangle-writing surface should win.
+async function exerciseNativeTouch(browser, file, language, width) {
+  const height=680,label=`${file} ${language} ${width}x${height} native touch`;
+  const context=await browser.newContext({viewport:{width,height},isMobile:true,hasTouch:true,deviceScaleFactor:2,locale:language,reducedMotion:'reduce',acceptDownloads:true});
+  const page=await context.newPage();page.setDefaultTimeout(9000);
+  const cdp=await context.newCDPSession(page),loc=s=>page.locator(s);
+  const sample=()=>page.evaluate(()=>window.__gestureEvents.splice(0));
+  const pos=()=>loc('#pdfScroll').evaluate(el=>({left:el.scrollLeft,top:el.scrollTop,room:el.scrollHeight-el.clientHeight}));
+  const settled=()=>page.waitForFunction(()=>document.querySelector('#pageLoading')?.hidden&&document.querySelector('#pdfCanvas')?.width>1);
+  const at=(x,y,id=1)=>({x,y,id,radiusX:3,radiusY:3,force:.65});
+  const touch=(type,points=[])=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:points});
+  async function draw(x,y,x2,y2,{end=true,id=1}={}){
+    await touch('touchStart',[at(x,y,id)]);
+    for(let i=1;i<=7;i++)await touch('touchMove',[at(x+(x2-x)*i/7,y+(y2-y)*i/7,id)]);
+    if(end){await page.waitForTimeout(130);await touch('touchEnd')}
+  }
+  async function tap(selector){
+    const element=loc(selector);await element.waitFor();await element.scrollIntoViewIfNeeded();
+    const box=await element.boundingBox(),x=Math.round(box.x+box.width/2),y=Math.round(box.y+box.height/2);
+    assert.equal(await element.evaluate((node,[x,y])=>node.contains(document.elementFromPoint(x,y)),[x,y]),true,label+': '+selector+' touch target is unobstructed');
+    await touch('touchStart',[at(x,y)]);await page.waitForTimeout(45);await touch('touchEnd');
+  }
+  try{
+    await page.goto(pathToFileURL(path.resolve(file)).href);
+    // document.open() replaces the compressed loader's document and listeners.
+    await loc('#chooseButton').waitFor();
+    await page.evaluate(()=>{
+      window.__gestureEvents=[];
+      for(const type of ['pointerdown','pointermove','pointerup','pointercancel','click'])document.addEventListener(type,event=>{
+        if(event.pointerType==='touch'||type==='click')window.__gestureEvents.push([type,event.pointerId,event.target?.id,event.isTrusted]);
+      },true);
+    });
+    await loc('#fileInput').setInputFiles({name:'synthetic-touch.pdf',mimeType:'application/pdf',buffer:syntheticPdf(3)});
+    await loc('#readyState').waitFor();
+    await page.waitForFunction(()=>document.querySelector('#pageTotal')?.textContent==='3');
+    await settled();
+    await tap('#nextPageButton');await page.waitForFunction(()=>document.querySelector('#pageInput')?.value==='2');await settled();
+    await tap('#previousPageButton');await page.waitForFunction(()=>document.querySelector('#pageInput')?.value==='1');await settled();
+    await loc('#pageInput').fill('2');await loc('#pageInput').press('Enter');
+    await page.waitForFunction(()=>document.querySelector('#pageInput')?.value==='2');await settled();
+    for(let i=0;i<3;i++){await tap('#zoomInButton');await settled()}
+    await loc('#pdfScroll').evaluate(el=>{el.scrollTop=48});
+    const windowBox=await loc('#pdfScroll').boundingBox(),start=await pos();
+    assert.ok(start.room>65,label+': normal viewer must be genuinely scrollable');
+    const x=Math.round(windowBox.x+100),y=Math.round(windowBox.y+132);
+    await sample();
+    await draw(x,y,x,y-72);
+    await page.waitForFunction(top=>document.querySelector('#pdfScroll').scrollTop>top+8,start.top);
+    assert.equal(await loc('#reviewDialog').isVisible(),false);
+    const scrolled=await pos();
+    assert.ok((await sample()).some(r=>r[0]==='pointercancel'&&r[3]),label+': the browser handles normal scrolling');
+
+    await page.waitForTimeout(180); // Give the browser's normal touch scroll time to settle.
+    await tap('#areaReviewModeButton');await settled();
+    assert.equal(await loc('#areaReviewModeButton').getAttribute('aria-pressed'),'true');
+    assert.equal(await loc('#areaLayer').isVisible(),true);
+    assert.equal(await loc('#areaReviewModeButton span').textContent(),language==='ja'?'矩形を終了':'Exit area');
+    assert.equal(await loc('#areaLayer').evaluate(el=>getComputedStyle(el).touchAction),'none');
+    await loc('#pdfScroll').evaluate(el=>{el.scrollTop=48;el.scrollLeft=24});
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    const view=await loc('#pdfScroll').boundingBox(),area=await loc('#areaLayer').boundingBox(),before=await pos();
+    const lowX=Math.round(Math.max(view.x+24,area.x+12)),highX=lowX+80,lowY=Math.round(Math.max(view.y+25,area.y+14)),highY=lowY+86;
+    assert.ok(highX<Math.min(view.x+view.width-12,area.x+area.width-5)&&highY<Math.min(view.y+view.height-12,area.y+area.height-5),'gesture stays on the on-screen PDF');
+    await sample();await draw(highX,highY,lowX,lowY,{end:false});
+    const trace=await sample();
+    assert.ok(!trace.some(r=>r[0]==='pointercancel'),label+': browser did not take over rectangle drag '+JSON.stringify(trace));
+    assert.ok(trace.some(r=>r[0]==='pointermove'&&r[3]),label+': trusted touch movement');
+    assert.equal(await loc('.area-draft').count(),1,label+': rectangle draft visible during touch');
+    assert.deepEqual(await pos(),before,label+': rectangle gesture did not scroll the PDF');
+    await touch('touchEnd');await loc('#reviewDialog').waitFor({state:'visible'});
+    await loc('#reviewComment').pressSequentially('Native touch rectangle',{delay:30});
+    await tap('#addReviewButton');await loc('#reviewDialog').waitFor({state:'hidden'});
+    assert.equal(await loc('.area-draft').count(),0);
+
+    // A canceled gesture, a tap, and an extra finger must not create a review.
+    await loc('#pdfScroll').evaluate(el=>{el.scrollTop=48;el.scrollLeft=24});
+    const secondView=await loc('#pdfScroll').boundingBox(),secondArea=await loc('#areaLayer').boundingBox();
+    const left=Math.round(Math.max(secondView.x+24,secondArea.x+12)),top=Math.round(Math.max(secondView.y+25,secondArea.y+14));
+    const right=left+80,bottom=top+86;
+    assert.equal(await page.evaluate(([x,y])=>!!document.elementFromPoint(x,y)?.closest('#areaLayer'),[left,top]),true);
+    await draw(right,bottom,left,top,{end:false});await touch('touchCancel');
+    assert.equal(await loc('.area-draft').count(),0);
+    assert.equal(await loc('#reviewDialog').isVisible(),false);
+    await touch('touchStart',[at(left,top)]);await touch('touchEnd');
+    assert.equal(await loc('#reviewDialog').isVisible(),false);
+    await touch('touchStart',[at(left,top)]);
+    await touch('touchStart',[at(left,top),at(right,bottom,2)]);
+    await touch('touchMove',[at(left+48,top+48),at(right+11,bottom+11,2)]);
+    const primary=await loc('.area-draft').boundingBox();
+    assert.ok(primary&&Math.abs(primary.width-48)<2&&Math.abs(primary.height-48)<2,label+': a second finger cannot take over the rectangle');
+    await touch('touchCancel');
+    assert.equal(await loc('.area-draft').count(),0);
+    assert.equal(await loc('#reviewDialog').isVisible(),false);
+
+    // The PDF gutter is not a drawing target even when rectangle mode is on.
+    await loc('#pdfScroll').evaluate(el=>{el.scrollTop=40;el.scrollLeft=0});
+    const gutterX=Math.round(secondView.x+4),gutterY=Math.round(secondView.y+132),gutterTop=(await pos()).top;
+    assert.equal(await page.evaluate(([x,y])=>document.elementFromPoint(x,y)?.id,[gutterX,gutterY]),'pdfScroll');
+    await draw(gutterX,gutterY,gutterX,gutterY-62);
+    await page.waitForFunction(top=>document.querySelector('#pdfScroll').scrollTop>top+8,gutterTop);
+    assert.equal(await loc('#reviewDialog').isVisible(),false);
+    await page.waitForTimeout(180);
+    await tap('#areaReviewModeButton');
+    assert.equal(await loc('#areaReviewModeButton').getAttribute('aria-pressed'),'false');
+    assert.equal(await loc('#areaLayer').isVisible(),false);
+    await loc('#pdfScroll').evaluate(el=>{el.scrollTop=40});
+    const exitTop=(await pos()).top;
+    await draw(x,y,x,y-66);
+    await page.waitForFunction(top=>document.querySelector('#pdfScroll').scrollTop>top+8,exitTop);
+
+    await tap('#mobileReviewsTab');
+    const [backup]=await Promise.all([page.waitForEvent('download'),tap('#exportSessionButton')]);
+    const saved=JSON.parse(fs.readFileSync(await backup.path(),'utf8'));
+    assert.equal(saved.reviews.length,1,label+': no duplicate or canceled note');
+    const review=saved.reviews[0];
+    assert.equal(review.page,2);assert.equal(review.targetType,'area');assert.equal(review.comment,'Native touch rectangle');
+    const expected=[(lowX-area.x)/area.width*200,240-(highY-area.y)/area.height*240,(highX-area.x)/area.width*200,240-(lowY-area.y)/area.height*240];
+    for(const [i,v] of review.anchor.rects[0].entries())assert.ok(Math.abs(v-expected[i])<1.3,`coordinate ${i}: ${v} vs ${expected[i]} after scroll/zoom`);
+    console.log('PASS '+label+'; scroll, reverse drag, coordinates, cancel, export');
+  } catch(error) {
+    console.error('Native touch trace',label,JSON.stringify((await sample().catch(()=>[])).slice(-18)));
+    throw error;
+  }finally{await context.close()}
+}
 async function main() {
   fs.mkdirSync(artifacts, {recursive:true});
   // Exercise classic scrollbars too: a newly rendered tall page must not
   // briefly add a horizontal scrollbar when the vertical one first appears.
   const browser = await chromium.launch({ignoreDefaultArgs:['--hide-scrollbars']});
   try {
+    if(process.env.PDF_TOUCH_ONLY==='1'){
+      await exerciseNativeTouch(browser,'dist/index.html','ja',393);
+      await exerciseNativeTouch(browser,'dist/index.self-extract.html','en',320);
+      return;
+    }
     const cases = [];
     for (const language of ['ja', 'en']) {
       for (const [width, height] of [[1360,900], [PHONE_WIDTH + 1,568], [PHONE_WIDTH,568], [320,568], [393,252]]) cases.push({file:'dist/index.html', language, width, height});
@@ -265,6 +404,8 @@ async function main() {
         throw new Error(label + ': ' + error.message, {cause:error});
       } finally { await context.close(); }
     }
+    await exerciseNativeTouch(browser,'dist/index.html','ja',393);
+    await exerciseNativeTouch(browser,'dist/index.self-extract.html','en',320);
   } finally { await browser.close(); }
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

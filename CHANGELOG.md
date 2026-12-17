@@ -2,6 +2,7 @@
 
 ## [1.1.0]
 
+- Draw area reviews with a finger on mobile without the swipe turning into page scroll. The PDF toolbar uses compact page, zoom, and fit controls and a clear exit from area mode.
 - Start saving committed review changes immediately and guard against leaving with unsaved reviews, without prompting for navigation preferences.
 - Export only the filtered reviews to Markdown, CSV, or HTML when selected. Keep all reviews as the default and JSON as a full backup.
 - Let reviewers omit both the original PDF and cropped images from an HTML report in one step. Quotes and comments stay in the report.

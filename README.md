@@ -15,7 +15,7 @@ Attach comments to text or figures in a PDF and jump back to each location witho
 ## Add a review
 
 1. Select **Choose PDF**. On desktop you can also drop a PDF onto the page.
-2. Select a passage. For figures or scans, choose **Area review** and draw a box. On desktop, Shift-drag also works.
+2. Select a passage. For figures or scans, choose **Area review** and drag on the PDF with a finger or mouse. Choose **Exit area** to scroll normally again. On desktop, Shift-drag also works.
 3. Pick **Change**, **Question**, **Check**, **Good**, or **Note**. Write your comment and select **Add**.
 4. Select a comment in the list to return to its location. On phones, open **Reviews** at the bottom of the screen.
 
