@@ -58,10 +58,29 @@ async function exerciseReviewWorkflow(page, width, height, label) {
     assert.equal(await area.getAttribute('aria-pressed'),'false',label+': Escape works with the area button focused');
     await area.click();
   }
-  const layer=page.locator('#areaLayer');await layer.scrollIntoViewIfNeeded();
-  const b=await layer.boundingBox();assert.ok(b&&b.width>95&&b.height>95,label+': selectable area exists');
-  const x=b.x+Math.min(25,b.width/4),y=b.y+Math.min(25,b.height/4);
-  await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+50,y+50,{steps:6});await page.mouse.up();
+  const phone=isPhone(width,height);
+  if(phone){
+    // Hiding and showing the same fit-width canvas must not redraw it under a stroke.
+    // Start before the resize debounce, then hold the pointer through that window.
+    await page.locator('#mobileReviewsTab').click();
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    await page.locator('#mobilePdfTab').click();
+  }
+  const layer=page.locator('#areaLayer');
+  await page.locator('#pdfScroll').evaluate(el=>el.scrollTo(0,0));
+  const points=await layer.evaluate(el=>{
+    const box=el.getBoundingClientRect(),view=document.querySelector('#pdfScroll').getBoundingClientRect();
+    const left=Math.ceil(Math.max(box.left,view.left,0))+18,top=Math.ceil(Math.max(box.top,view.top,0))+18;
+    const right=Math.floor(Math.min(box.right,view.right,innerWidth))-12,bottom=Math.floor(Math.min(box.bottom,view.bottom,innerHeight))-12;
+    const x=left,y=top,x2=left+50,y2=top+50;
+    const exposed=x2<=right&&y2<=bottom&&[[x,y],[x2,y2]].every(([px,py])=>el.contains(document.elementFromPoint(px,py)));
+    return {x,y,x2,y2,exposed};
+  });
+  assert.equal(points.exposed,true,label+': the complete drag path is on the visible PDF');
+  await page.mouse.move(points.x,points.y);await page.mouse.down();await page.mouse.move(points.x2,points.y2,{steps:6});
+  if(phone)await page.waitForTimeout(175);
+  assert.equal(await layer.locator('.area-draft').count(),1,label+': the finished shape survives the redraw debounce until release');
+  await page.mouse.up();
   await page.locator('#reviewDialog').waitFor({state:'visible'});
   await page.locator('#reviewComment').fill('Release audit note');
   await page.locator('#addReviewButton').click();
