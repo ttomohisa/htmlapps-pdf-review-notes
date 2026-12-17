@@ -216,6 +216,15 @@ if ($lockedDependencies.Count -ne $dependencies.Count) {
 
 $ids = @{}
 $assetBundle = [ordered]@{ schemaVersion = 2; dependencies = [ordered]@{} }
+function Get-LicenseHtml([string]$Path) {
+  # Keep report-independent application notices available when completely offline.
+  $text = [System.IO.File]::ReadAllText($Path).Trim().Replace("`r`n", "`n").Replace("`r", "`n")
+  if (-not $text) { throw "License text missing: $Path" }
+  return [System.Net.WebUtility]::HtmlEncode($text)
+}
+
+$pdfjsLicense = ""
+$cmapLicense = ""
 $manifestDependencies = @()
 
 foreach ($dependency in $dependencies) {
@@ -237,6 +246,10 @@ foreach ($dependency in $dependencies) {
   $package = Get-NpmPackage ([string]$dependency.package) ([string]$dependency.version)
   if ($package.ArchiveSha256 -ne [string]$lockedDependency.tarballSha256) {
     throw "Locked tarball SHA-256 mismatch for '$id'. Expected $([string]$lockedDependency.tarballSha256), got $($package.ArchiveSha256). Refusing to build."
+  }
+  if ($id -eq "pdfjs") {
+    $pdfjsLicense = Get-LicenseHtml (Join-Path $package.Root "LICENSE")
+    $cmapLicense = Get-LicenseHtml (Join-Path $package.Root "cmaps/LICENSE")
   }
   $dependencyAssets = [ordered]@{}
   $manifestAssets = @()
@@ -333,12 +346,18 @@ Write-Step "Generating standalone HTML"
 $template = [System.IO.File]::ReadAllText($TemplatePath, [System.Text.Encoding]::UTF8)
 $assetBundleJson = ConvertTo-SafeJson $assetBundle 50
 $replacements = [ordered]@{
+  "__APP_LICENSE_TEXT__" = Get-LicenseHtml (Join-Path $Root "LICENSE")
+  "__PDFJS_LICENSE_TEXT__" = $pdfjsLicense
+  "__CMAP_LICENSE_TEXT__" = $cmapLicense
   "__APP_CONFIG_JSON__" = ConvertTo-SafeJson $appConfig 20
   "__BUILD_MANIFEST_JSON__" = ConvertTo-SafeJson $manifest 40
   "__EMBEDDED_ASSET_BUNDLE_JSON__" = $assetBundleJson
   "__APP_ICON_DATA_URI__" = $appIconDataUri
 }
 $replacementExpectedCounts = @{
+  "__APP_LICENSE_TEXT__" = 1
+  "__PDFJS_LICENSE_TEXT__" = 1
+  "__CMAP_LICENSE_TEXT__" = 1
   "__APP_CONFIG_JSON__" = 1
   "__BUILD_MANIFEST_JSON__" = 1
   "__EMBEDDED_ASSET_BUNDLE_JSON__" = 1

@@ -12,5 +12,5 @@ PDF Review Notes — development entry
 9. Run build-standalone.bat on Windows and review dist/build-size-report.json.
 10. Test both generated HTML files with the network disabled, including direct file:// opening and smartphone help/dialog scrolling.
 
-Source version: v1.0.5 — mobile toolbar, local autosave safety, PDF.js, release automation.
-Publishing: merge the reviewed PR into main; the workflow validates, tags, and creates a GitHub Release.
+Source version: v1.1.0 — safer review saves, filtered export, and HTML attachment controls.
+Publishing: a push to main skips existing releases and refuses to move mismatched tags. Use a new app.config.json version for a new tag and Release after verification.

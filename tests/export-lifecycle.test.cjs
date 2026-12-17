@@ -9,13 +9,13 @@ function deferred() { let resolve,reject; const promise=new Promise((yes,no)=>{r
 function review(comment='A-only review',page=1) { return {id:`review-${page}`,page,type:'note',status:'open',targetType:'text',quote:'Original quote',comment,createdAt:'2026-10-04T00:00:00Z',anchor:{rects:[[1,2,3,4]]}}; }
 function harness() {
  const downloads=[],statuses=[],toasts=[],errors=[];
- const state={generation:1,file:{name:'source-A.pdf',size:1024},pdfDoc:{},reviews:[review()],reviewSort:'page',exportJob:null,exportBaseName:''};
+ const state={generation:1,file:{name:'source-A.pdf',size:1024},pdfDoc:{},reviews:[review()],reviewFilterStatus:'all',reviewFilterType:'all',reviewSort:'page',exportJob:null,exportBaseName:''};
  const el=()=>({disabled:false,textContent:'',value:'',checked:false,hidden:false,focus(){},select(){},setAttribute(){}});
- const els=Object.fromEntries(['exportFileName','exportHtml','exportMarkdown','exportCsv','includePdf','includeAreaImages','exportTotalCount','exportOpenCount','exportResolvedCount','includeAreaImagesOption','exportStatus'].map(k=>[k,el()]));
- els.exportFileName.value='custom-review'; els.includePdf.checked=true;
+ const els=Object.fromEntries(['exportFileName','exportHtml','exportMarkdown','exportCsv','includePdf','includeAreaImages','exportTotalCount','exportOpenCount','exportResolvedCount','includeAreaImagesOption','exportStatus','exportScope','exportScopeAll','exportScopeFiltered','exportNoMatches','omitAttachments','htmlCustomSettings'].map(k=>[k,el()]));
+ els.exportScope.value='all'; els.exportFileName.value='custom-review'; els.includePdf.checked=true;
  els.exportDialog={open:true,close(){this.open=false},showModal(){this.open=true},setAttribute(){}};
  const ctx=vm.createContext({state,els,Blob,Map,Date,Uint8Array,JSON,Object,console:{warn(){},error(e){errors.push(e)}},requestAnimationFrame:cb=>cb(),document:{querySelector(){return null}},AppToast:{show(s){toasts.push(s)},hide(){}},setStatus(s){statuses.push(s)},downloadBlob(name,blob){downloads.push({name,blob})},StandaloneAssets:{bytesAsync:async()=>new Uint8Array()},collectPdfCMapsBase64:async()=>({}),bytesToBase64:()=>'',fileToBase64:async f=>Buffer.from(f.name).toString('base64')});
- for (const [start,end] of [['const translations=','      const $='],['function t(k)','function formatBytes'],['function reviewTypeLabel','function clamp'],['function sanitizeExportBaseName','async function captureAreaReviewImages'],['function reportScriptJson','async function wrapSelfExtractingReportHtml'],['function buildStandaloneReportHtml','async function exportHtmlReport'],['async function exportHtmlReport','async function exportSessionJson']]) vm.runInContext(section(start,end),ctx);
+ for (const [start,end] of [['const translations=','      const $='],['function t(k)','function formatBytes'],['function reviewTypeLabel','function clamp'],['function getOrderedReviews','function syncFilterUI'],['function sanitizeExportBaseName','async function captureAreaReviewImages'],['function reportScriptJson','async function wrapSelfExtractingReportHtml'],['function buildStandaloneReportHtml','async function exportHtmlReport'],['async function exportHtmlReport','async function exportSessionJson']]) vm.runInContext(section(start,end),ctx);
  vm.runInContext('let language="en";',ctx);
  return {ctx,state,els,downloads,statuses,toasts,errors};
 }
@@ -76,4 +76,77 @@ test('CSV export prevents leading spreadsheet formulas without modifying safe te
  }
  assert.equal(h.ctx.csvEscape('ordinary note'),'ordinary note');
  assert.equal(h.ctx.csvEscape('note, with comma'),'"note, with comma"');
+});
+
+test('filtered scope updates counts and all formats receive the same selected set', async () => {
+ const h=harness();h.state.reviews.push({...review('Keep this',2),status:'resolved',type:'check'});
+ h.state.reviewFilterStatus='resolved';h.state.reviewFilterType='check';
+ h.ctx.updateExportDialog();assert.match(h.els.exportScopeAll.textContent,/2/);
+ assert.match(h.els.exportScopeFiltered.textContent,/1/);assert.equal(h.els.exportTotalCount.textContent,'2');
+ h.els.exportScope.value='filtered';h.ctx.updateExportDialog();
+ assert.equal(h.els.exportTotalCount.textContent,'1');assert.equal(h.els.exportOpenCount.textContent,'0');
+ for(const ext of ['md','csv']){
+  h.els.exportDialog.open=true;h.ctx.exportTextReport(ext);
+  const data=await h.downloads.pop().blob.text();assert.match(data,/Keep this/);assert.doesNotMatch(data,/A-only review/);
+ }
+ h.els.exportDialog.open=true;h.ctx.captureAreaReviewImages=async()=>new Map();
+ await h.ctx.exportHtmlReport();const html=await downloadedText(h);
+ assert.match(html,/Keep this/);assert.doesNotMatch(html,/A-only review|review-1/);
+});
+
+test('zero filtered matches disable all report formats without changing the all-reviews fallback', async () => {
+ const h=harness();h.state.reviewFilterStatus='resolved';h.state.reviewFilterType='all';h.els.exportScope.value='filtered';
+ h.ctx.updateExportDialog();
+ for(const k of ['exportHtml','exportMarkdown','exportCsv']) assert.equal(h.els[k].disabled,true);
+ assert.equal(h.els.exportNoMatches.hidden,false);
+ h.ctx.exportTextReport('md');h.ctx.exportTextReport('csv');await h.ctx.exportHtmlReport();
+ assert.equal(h.downloads.length,0);assert.equal(h.els.exportDialog.open,true);
+ h.els.exportScope.value='all';h.ctx.updateExportDialog();
+ assert.equal(h.els.exportNoMatches.hidden,true);assert.equal(h.els.exportHtml.disabled,false);
+});
+
+test('choosing PDF and image omission excludes both payloads even if custom switches were checked', async () => {
+ const h=harness();h.state.reviews.push({...review('Area note',2),targetType:'area'});
+ h.els.includeAreaImages.checked=true;h.els.omitAttachments.checked=true;
+ let read=false,snapshot;h.ctx.fileToBase64=()=>{read=true;return ''};
+ h.ctx.captureAreaReviewImages=async job=>{snapshot=job.snapshot;return new Map([['review-2','data:image/jpeg;base64,PRIVATECROP']])};
+ await h.ctx.exportHtmlReport();const html=await downloadedText(h);
+ assert.equal(snapshot.includePdf,false);assert.equal(snapshot.includeAreaImages,false);assert.equal(read,false);
+ assert.match(html,/Original quote/);assert.match(html,/Area note/);
+ assert.doesNotMatch(html,/id="embeddedPdfData"|PRIVATECROP/);
+});
+
+test('PDF and crop options remain independently selectable, even after scoping to text-only reviews', async () => {
+ const h=harness();h.state.reviews.push({...review('Area note',2),targetType:'area',type:'check'});
+ h.state.reviewFilterStatus='all';h.state.reviewFilterType='check';h.els.includePdf.checked=false;h.els.includeAreaImages.checked=true;
+ h.els.exportScope.value='all';h.ctx.updateExportDialog();
+ h.state.reviewFilterType='note';h.els.exportScope.value='filtered';h.ctx.updateExportDialog();
+ assert.equal(h.els.includeAreaImagesOption.hidden,true);assert.equal(h.els.includeAreaImages.checked,true);
+ h.state.reviewFilterType='check';h.ctx.updateExportDialog();
+ assert.equal(h.els.includeAreaImagesOption.hidden,false);assert.equal(h.els.includeAreaImages.checked,true);
+ h.ctx.captureAreaReviewImages=async()=>new Map([['review-2','data:image/jpeg;base64,TEST']]);
+ await h.ctx.exportHtmlReport();const html=await downloadedText(h);
+ assert.match(html,/data:image\/jpeg;base64,TEST/);assert.doesNotMatch(html,/id="embeddedPdfData"|A-only review/);
+});
+
+test('the compressed report uses the chosen language and an offline loading page', async () => {
+ const h=harness();
+ h.ctx.CompressionStream=function(){};h.ctx.DecompressionStream=function(){};
+ h.ctx.gzipTextToBase64=async value=>{assert.equal(value,'<body>notes</body>');return 'RkFLRQ=='};
+ vm.runInContext(section('async function wrapSelfExtractingReportHtml','function buildStandaloneReportHtml'),h.ctx);
+ const out=await h.ctx.wrapSelfExtractingReportHtml('<body>notes</body>','','Report','ja');
+ assert.match(out,/<html lang="ja">/);assert.match(out,/レポートを開いています/);
+ assert.match(out,/connect-src 'none'/);assert.doesNotMatch(out,/\.innerHTML\s*=/);
+});
+
+test('PDF over the embedding limit is visibly excluded and still allows a cropped-image report', async () => {
+ const h=harness(),limit=64*1024*1024;
+ h.state.file.size=limit;h.state.reviews[0].targetType='area';h.els.includeAreaImages.checked=true;h.els.pdfEmbedLargeWarning={hidden:true,textContent:''};
+ h.ctx.updateExportDialog();assert.equal(h.els.includePdf.disabled,false);assert.equal(h.ctx.captureReportSnapshot().includePdf,true);
+ h.state.file.size=limit+1;h.ctx.updateExportDialog();
+ assert.equal(h.els.includePdf.checked,false);assert.equal(h.els.includePdf.disabled,true);assert.equal(h.els.pdfEmbedLargeWarning.hidden,false);
+ assert.equal(h.ctx.captureReportSnapshot().includePdf,false);assert.equal(h.ctx.captureReportSnapshot().includeAreaImages,true);
+ h.ctx.captureAreaReviewImages=async()=>new Map([['review-1','data:image/jpeg;base64,TEST']]);
+ await h.ctx.exportHtmlReport();
+ const html=await downloadedText(h);assert.doesNotMatch(html,/id="embeddedPdfData"/);assert.match(html,/data:image\/jpeg;base64,TEST/);
 });

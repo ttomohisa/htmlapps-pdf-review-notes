@@ -1,6 +1,6 @@
 # Offline / Local Processing Verification
 
-PDF Review Notes v1.0.1 is designed to keep the selected PDF and review comments on the device.
+PDF Review Notes is designed to keep the selected PDF and review comments on the device.
 
 ## Build
 
@@ -17,17 +17,18 @@ The build must verify the `pdfjs-dist` tarball against `dependencies.lock.json`,
 
 ## Runtime checks
 
-1. Open `dist/index.html` with `file://`.
+1. Open `dist/index.html` with `file://`. Repeat these steps with `dist/index.self-extract.html`.
 2. Open DevTools Network and clear the log.
 3. Select a PDF.
 4. Navigate pages and change zoom.
 5. Select text, add a review, open it from Review Notes, delete it, and Undo.
-6. Hold Shift and drag a rectangular Area Review; also verify the explicit Area Review mode button.
-7. Export Markdown, CSV, and standalone HTML. Confirm the HTML report opens locally, previews the embedded PDF with the bundled PDF.js viewer, and review cards jump to the saved page/location.
-8. With at least one review present, choose another PDF and confirm that a destructive-action prompt appears; cancel once and verify the current review remains.
-9. Confirm no HTTP/HTTPS request is made after the HTML itself is already available locally.
-10. Confirm CSP contains `connect-src 'none'`.
-11. Confirm the original PDF file is not changed.
+6. Choose Area review, zoom and scroll to part of the page, then draw a box with a finger or mouse. Try drawing in the opposite direction and canceling an in-progress gesture. Choose Exit area and verify that normal touch scrolling returns. On desktop also verify Shift-drag.
+7. Add a text review and an area review, then filter the list by type or status. Export filtered Markdown, CSV, and HTML: each should contain only the matching reviews. Choose all reviews and then include the original PDF in HTML; verify the report opens locally and jumps to saved locations.
+8. Export HTML again with **Leave out the PDF and cropped images** checked. Verify text quotes and comments remain but there is no PDF preview, embedded PDF, or cropped image. A JSON backup should still contain both reviews.
+9. With at least one review present, choose another PDF and confirm that a destructive-action prompt appears; cancel once and verify the current review remains.
+10. Confirm no HTTP/HTTPS request is made after the HTML itself is already available locally.
+11. Confirm CSP contains `connect-src 'none'`.
+12. Confirm the original PDF file is not changed.
 
 ## Japanese CMap regression
 
@@ -50,7 +51,11 @@ Use a test PDF that declares a non-embedded `HeiseiKakuGo-W5` CID font with `Uni
 
 ## Smartphone checks
 
-At 360–390 px width:
+At 320, 393 and 820 px, in Japanese and English:
+
+- Choose PDF remains available without a desktop drop prompt, version badge, local-processing badge or footer,
+- Help opens at the top each time; About this app shows the version, UTC time and complete licenses. Verify Escape, the close button, backdrop dismissal and scroll locking,
+- switch from Reviews to 821 px and confirm both panes return with no clipped toolbar controls,
 
 - no application-level horizontal scrollbar,
 - PDF / Reviews bottom bar does not cover useful content,
@@ -60,4 +65,4 @@ At 360–390 px width:
 
 ## Notes
 
-v1.0.1 review data is autosaved locally in IndexedDB by PDF SHA-256. Session JSON, Markdown, CSV, and standalone HTML reports are generated locally; no export requires network access.
+Review data is autosaved locally in IndexedDB by PDF SHA-256. Wait for the save time to appear before closing. An unsaved committed review can trigger a browser leave warning; this is not a guarantee against a force close. Session JSON, Markdown, CSV, and standalone HTML reports are generated locally; no export requires network access.
