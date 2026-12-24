@@ -24,7 +24,7 @@ for (const file of ['src/index.template.html', 'dist/index.html', 'dist/index.se
     assert.ok(payload, 'self-extract payload exists');
     source = zlib.gunzipSync(Buffer.from(payload[1], 'base64')).toString('utf8');
   }
-  for (const [language, visible, label, help] of [['ja', 'EN', '英語に切り替え', 'ヘルプ'], ['en', 'JA', 'Switch to Japanese', 'Help']]) {
+  for (const [language, visible, label, help] of [['ja', 'EN', '英語に切り替え', '使い方と注意事項'], ['en', 'JA', 'Switch to Japanese', 'How to use & notes']]) {
     test(`${file}: ${language} header uses target-language labels and localized accessibility`, () => {
       const languageButton = element(source, 'languageButton');
       const helpButton = element(source, 'helpButton');
