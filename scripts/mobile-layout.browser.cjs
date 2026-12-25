@@ -349,7 +349,7 @@ async function main() {
         await page.locator(HELP).waitFor();
         if (await page.locator('html').getAttribute('lang') !== language) await page.locator(LANGUAGE).click();
         assert.equal((await page.locator('[data-i18n="localBadge"]').textContent()).trim(), language === 'en' ? 'Fully local processing' : '完全ローカル処理', label + ': privacy wording');
-        assert.equal(await page.locator('.app-footer').isVisible(), !isPhone(width, height), label + ': informational footer breakpoint');
+        assert.equal(await page.locator('.app-footer').isVisible(), page.viewportSize().width > 820, label + ': informational footer breakpoint');
         const badge = page.locator('.local-badge');
         assert.equal(await badge.isVisible(), width > 820, label + ': preserve existing badge visibility');
         if (await badge.isVisible()) {
@@ -379,7 +379,7 @@ async function main() {
         }
         await page.setViewportSize({width:PHONE_WIDTH + 1, height});
         await page.locator('#viewerPane').waitFor({state:'visible'});
-        assert.equal(await page.locator('.app-footer').isVisible(), !isPhone(PHONE_WIDTH + 1, height), label + ': wider resize');
+        assert.equal(await page.locator('.app-footer').isVisible(), page.viewportSize().width > 820, label + ': wider resize');
         await page.setViewportSize({width:PHONE_WIDTH, height});
         assert.equal(await page.locator('.app-footer').isVisible(), false, label + ': phone resize');
         if (isPhone(width,height)) await page.locator('#mobilePdfTab').click();

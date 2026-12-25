@@ -62,3 +62,7 @@ On a push to `main`, the [release workflow](.github/workflows/release-on-main.ym
 ## License
 
 © 2026 ttomohisa · [MIT License](LICENSE). Includes PDF.js (`pdfjs-dist` 6.5.438, Apache-2.0) and Japanese CMaps. See [Third-party notices](THIRD_PARTY_NOTICES.md).
+
+## Version and licensing
+
+In Help, open **About this app** for the version, UTC build time, full app license and source address. This works even in a saved HTML file with no connection. **Copy version info** copies only public build details. Input and filenames stay out of the clipboard. Review the separate credits and licenses for bundled software or assets.

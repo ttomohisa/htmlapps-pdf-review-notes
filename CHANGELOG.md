@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Place the version and app license in the desktop footer. Make version details, source and the license available offline in Help on phones and desktops.
+- Add a version-only copy action with a manual fallback when clipboard access is denied.
+
 ## [1.1.0]
 
 - Draw area reviews with a finger on mobile without the swipe turning into page scroll. The PDF toolbar uses compact page, zoom, and fit controls and a clear exit from area mode.

@@ -1,6 +1,13 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),zlib=require('node:zlib');
 const root=path.join(__dirname,'..'),read=name=>fs.readFileSync(path.join(root,name),'utf8');
+function normalizeAboutBuild(value) {
+  return value.replace(/ data-built="\d{4}-\d\d-\d\d \d\d:\d\d UTC" data-revision="(?:[a-f0-9]{40})?"/g, ' data-built="BUILD_TIME" data-revision=""')
+    .replace(/(https:\/\/github\.com\/ttomohisa\/htmlapps-pdf-review-notes)\/tree\/[0-9a-f]{40}(?=["<])/g, '$1')
+    .replace(/(<span data-bk-en>Built<\/span><\/dt><dd>)\d{4}-\d\d-\d\d \d\d:\d\d UTC<\/dd>/g, '$1BUILD_TIME</dd>');
+}
+
 function normalize(html) {
+  html = normalizeAboutBuild(html);
  const match=html.match(/const BUILD_MANIFEST=(\{[^\n]+\});/),assets=html.match(/const assetBundle=(\{[^\n]+\});/);
  assert.ok(match,'generated build manifest exists');assert.ok(assets,'generated assets exist');
  const manifest=JSON.parse(match[1]),bundle=JSON.parse(assets[1]);

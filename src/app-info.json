@@ -1,0 +1,25 @@
+{
+  "license": "MIT License",
+  "licenseHeading": "MIT License",
+  "copyright": "Copyright (c) 2026 ttomohisa",
+  "repository": "",
+  "includeNotices": true,
+  "bundled": [
+    {
+      "name": "pdfjs-dist 6.5.438 · cmaps/LICENSE",
+      "file": "licenses/bundled/pdfjs-dist-cmaps-LICENSE.txt",
+      "sha256": "8f49ad6978ee143a3f754a3e1c0804a7af54da8a5279f171be19dd124a444d72"
+    },
+    {
+      "name": "pdfjs-dist 6.5.438",
+      "file": "licenses/bundled/pdfjs-dist-LICENSE.txt",
+      "sha256": "4bf96504d6e83ce5c6fc7167f1795d9ceaa68e70ab86bc5d08ab93184262bbbe"
+    }
+  ],
+  "sources": [
+    {
+      "component": "pdfjs-dist 6.5.438",
+      "sha256": "7461aefcd27c4ef0dd76f9ca5760f09466eb6b3f934432670c12132e7b3d6faa"
+    }
+  ]
+}
