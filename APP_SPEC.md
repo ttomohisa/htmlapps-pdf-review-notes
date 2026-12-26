@@ -8,7 +8,7 @@
 ## 1. Product identity
 
 - **Name:** PDF Review Notes
-- **Version:** 1.1.0
+- **Version:** 1.1.2
 - **Release scope:** v1.1.0 — Safer review saves, filtered exports, and report attachment controls
 - **Purpose:** Open a local PDF, review selectable text or rectangular regions, manage structured comments, and return to anchored locations without modifying or uploading the original PDF.
 - **Primary users:** People reviewing specifications, reports, manuscripts, papers, proposals, manuals, and other PDF documents.
@@ -332,3 +332,7 @@ Source tests, mocked PDF boundaries, builds, artifact parity checks, and Draft P
 ## v1.1.1 — Interaction requirements
 
 Status messages stay clear of controls and allow clicks and taps through the message text.
+
+## v1.1.2 — Interaction requirements
+
+Keep the PDF replacement button visible on landscape phones and tablets. The notification and its close button use the space between the title and the header controls.

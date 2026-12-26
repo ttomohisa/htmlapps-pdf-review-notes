@@ -70,3 +70,9 @@ In Help, open **About this app** for the version, UTC build time, full app licen
 ## v1.1.1
 
 Status messages stay clear of controls and allow clicks and taps through the message text.
+
+## v1.1.2
+
+Keep the PDF replacement button visible on landscape phones and tablets. The notification and its close button use the space between the title and the header controls.
+
+After building, run `node scripts/verify-ux.cjs` with Playwright available to check these interactions in Japanese and English.
