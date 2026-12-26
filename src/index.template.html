@@ -278,6 +278,9 @@
     [data-bk-panel="help"] [data-bk-about] pre{tab-size:2}
     @media(max-width:820px){.local-badge,.local-processing-badge,.app-overview .privacy-chip,#localBadge,[data-i18n=localBadge]{display:none!important}}
     .toast button{pointer-events:auto}
+  @media (min-width: 821px) and (max-width: 980px) {
+    .toast { top: 6px; right: 142px; width: min(390px, calc(100% - 396px)); }
+  }
   @media(min-width:981px){.toast{top:auto;bottom:calc(80px + env(safe-area-inset-bottom))}}
 </style>
 </head>

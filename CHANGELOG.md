@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.1.2] - 2026-12-26
+
+- Keep the PDF replacement button visible on landscape phones and tablets. The notification and its close button use the space between the title and the header controls.
+
 ## [1.1.1] - 2026-12-26
 
 - Status messages stay clear of controls and allow clicks and taps through the message text.
