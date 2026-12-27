@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.1.3] - 2026-12-27
+
+- Review notes now have distinct names for assistive technology. Heading levels now follow the structure of the workspace for easier navigation. Press Tab to focus the PDF preview and scroll with the keyboard.
+
 ## [1.1.2] - 2026-12-26
 
 - Keep the PDF replacement button visible on landscape phones and tablets. The notification and its close button use the space between the title and the header controls.
