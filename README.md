@@ -15,7 +15,7 @@ Attach comments to text or figures in a PDF and jump back to each location witho
 ## Add a review
 
 1. Select **Choose PDF**. On desktop you can also drop a PDF onto the page.
-2. Select a passage. For figures or scans, choose **Area review** and drag on the PDF with a finger or mouse. Choose **Exit area** to scroll normally again. On desktop, Shift-drag also works.
+2. Select a passage by dragging along the line of text, even on a rotated page. For figures or scans, choose **Area review** and drag on the PDF with a finger or mouse. Choose **Exit area** to scroll normally again. On desktop, Shift-drag also works.
 3. Pick **Change**, **Question**, **Check**, **Good**, or **Note**. Write your comment and select **Add**.
 4. Select a comment in the list to return to its location. On phones, open **Reviews** at the bottom of the screen.
 
@@ -25,7 +25,9 @@ Enter a page number to jump to that page. The viewer supports zoom, fit width, a
 
 ## Save and resume
 
-Saving starts as soon as you add or change a review. Wait for **Autosaved** and the time before closing the tab. The browser may warn you if changes are still unsaved, but a force close can lose them. Reopen the same PDF in the same browser to resume. For another device or if saving fails, use **Back up all** to save every review to JSON, even when the list is filtered. Open the same PDF and choose **Load JSON** to restore it. Imports are limited to 50 MiB and 10,000 reviews.
+Saving starts as soon as you add or change a review. Wait for **Autosaved** and the time before closing the tab. The browser may warn you if changes are still unsaved, but a force close can lose them. Reopen the same PDF in the same browser to resume.
+
+To switch devices or back up after a save failure, choose **Back up all**. Edit the suggested filename if needed and select **Save JSON**. The app adds `.json` and includes every review, even when the list is filtered. Open the same PDF and choose **Load JSON** to restore the backup. Imports are limited to 50 MiB and 10,000 reviews.
 
 **Delete save** removes the saved copy for the current PDF and pauses autosave until you close or replace that PDF. You can still export the reviews on screen. Clearing browser data also removes saved copies.
 
@@ -65,7 +67,7 @@ On a push to `main`, the [release workflow](.github/workflows/release-on-main.ym
 
 ## Version and licensing
 
-In Help, open **About this app** for the version, UTC build time, full app license and source address. This works even in a saved HTML file with no connection. **Copy version info** copies only public build details. Input and filenames stay out of the clipboard. Review the separate credits and licenses for bundled software or assets.
+In Help, open **About this app** for the source address and the full MIT, PDF.js and Adobe CMap licenses, even offline. **Copy version info** includes the app name, version, UTC build time, distribution format (`readable` or `self-extract`) and source revision when available. It excludes filenames and review content. If the browser blocks copying, you can copy the selected text manually.
 
 ## v1.1.1
 

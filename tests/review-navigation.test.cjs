@@ -58,6 +58,26 @@ test('only a geometry change relevant to the active fit resizes the PDF',()=>{
  h.els.viewerPane.hidden=false;h.state.zoomMode='percent';h.context.refreshViewerLayout();
  assert.equal(h.calls.renders,2,'explicit zoom is not affected');
 });
+test('a single letter never switches the preview into drawing mode',()=>{
+ const h=harness();h.loadKeys();
+ assert.equal(key(h,target('div'),{key:'a'}),false);
+ assert.ok(!h.state.areaMode);
+});
+test('localized card names distinguish even identical comments on one page',()=>{
+ for(const language of ['ja','en']){
+  const h=harness();
+  vm.runInContext(section('const translations={','const $=')+`\nlet language='${language}';\n`+fn('t')+fn('fmt')+fn('reviewTypeLabel')+fn('reviewStatusLabel'),h.context);
+  const same={...review('first'),comment:'Check this passage'};
+  h.state.reviews=[same,{...same,id:'second'}];
+  h.context.renderReviewList();
+  const names=h.els.reviewList.children.map(card=>card.attrs['aria-label']);
+  assert.equal(new Set(names).size,2);
+  for(const name of names){
+   assert.match(name,language==='ja'?/1ページ、メモ、未対応/:/page 1, Note, Open/);
+   assert.match(name,/Check this passage/);
+  }
+ }
+});
 test('Escape cancels area drawing from the focused mode button but preserves modal and IME handling',()=>{
  const h=harness();
  h.context.cancelAreaDrag=()=>{h.state.areaDrag=null};

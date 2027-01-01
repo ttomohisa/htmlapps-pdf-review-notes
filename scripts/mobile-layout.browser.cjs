@@ -15,6 +15,9 @@ function syntheticPdf(pageCount=1) {
   const objects=['<< /Type /Catalog /Pages 2 0 R >>',`<< /Type /Pages /Kids [${pages.map(i=>i+' 0 R').join(' ')}] /Count ${pageCount} >>`,
     ...pages.map(()=>`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 240] /Resources << >> /Contents ${streamId} 0 R >>`),
     `<< /Length ${Buffer.byteLength(stream)} >>\nstream\n${stream}endstream`];
+  return pdfFromObjects(objects);
+}
+function pdfFromObjects(objects){
   let data = '%PDF-1.4\n'; const offsets = [0];
   objects.forEach((value, index) => { offsets.push(Buffer.byteLength(data)); data += `${index + 1} 0 obj\n${value}\nendobj\n`; });
   const xref = Buffer.byteLength(data);
@@ -101,8 +104,18 @@ async function exerciseReviewWorkflow(page, width, height, label) {
   assert.equal(await card.count(),0,label+': confirmed deletion removes the card');
   await page.locator('#appToastAction').click();
   assert.equal(await card.count(),1,label+': Undo restores the card');
-  const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#exportSessionButton').click()]);
-  assert.match(download.suggestedFilename(),/\.json$/,label+': session JSON is downloaded');
+  const restored=label.includes(' ja ')?'レビューを復元しました':'Review restored';
+  await page.waitForFunction(text=>document.querySelector('#statusLive').textContent===text,restored);
+  assert.equal(await page.locator('#appToastMessage').innerText(),restored);
+  await page.locator('#exportSessionButton').click();
+  const name=page.locator('#sessionFileName');
+  assert.equal(await name.inputValue(),'synthetic.review-notes');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#sessionExportDialog').isVisible(),false);
+  await page.locator('#exportSessionButton').press('Enter');
+  await name.fill('audit/review.json');
+  const [download]=await Promise.all([page.waitForEvent('download'),name.press('Enter')]);
+  assert.equal(download.suggestedFilename(),'audit-review.json',label+': edited JSON filename');
   const data=JSON.parse(fs.readFileSync(await download.path(),'utf8'));
   assert.equal(data.reviews.length,1,label+': session JSON contains review');
   assert.equal(data.reviews[0].comment,'Updated release audit note');
@@ -117,6 +130,12 @@ async function exerciseReviewWorkflow(page, width, height, label) {
   data.reviews.push({...data.reviews[0],id:'other-review',type:'question',targetType:'text',quote:'Other quote',comment:'Unselected review'});
   await page.locator('#sessionInput').setInputFiles({name:'review-fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
   await page.locator('#appConfirmOk').click();
+  await card.nth(1).waitFor();
+  const names=await card.evaluateAll(cards=>cards.map(c=>c.getAttribute('aria-label')));
+  assert.equal(new Set(names).size,2,label+': distinct review names on one page');
+  assert.match(names[0],/Updated release audit note/);
+  assert.match(names[1],/Unselected review/);
+  assert.ok(names.every(n=>n.includes(label.includes(' ja ')?'1ページ':'page 1')));
   await page.locator('#reviewTypeFilter').selectOption('check');
   await page.locator('#openExportButton').click();
   const scope=page.locator('#exportScope');
@@ -163,7 +182,26 @@ async function exerciseActions(page, width, height, label) {
   if((width===320&&height===568&&label.includes(' ja '))||(width===1360&&height===900&&label.includes(' en '))) await exerciseReviewWorkflow(page,width,height,label);
 }
 
-async function checkShell(page, width, language, label) {
+async function checkVersionCopy(page, variant) {
+  const info=page.locator('[data-bk-info]');
+  const {built,revision}=await info.evaluate(node=>({...node.dataset}));
+  assert.match(revision,/^(?:[a-f0-9]{40})?$/);
+  const expected=['PDF Review Notes','v'+require('../app.config.json').version,built,variant,revision].filter(Boolean).join(' / ');
+  const copy=info.locator('[data-bk-copy]');
+  // Exercise both clipboard outcomes without reading the machine clipboard.
+  await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{
+    async writeText(text){window.copiedVersion=text}
+  }}));
+  await copy.click();
+  assert.equal(await page.evaluate(()=>window.copiedVersion),expected);
+  await page.evaluate(()=>{navigator.clipboard.writeText=async()=>{throw new DOMException('Denied','NotAllowedError')}});
+  await copy.click();
+  const fallback=info.locator('[data-bk-select]');
+  await fallback.waitFor();
+  assert.equal(await fallback.inputValue(),expected);
+}
+
+async function checkShell(page, width, language, label, variant) {
   const phone = width <= PHONE_WIDTH;
   const title = page.locator('.brand-name');
   assert.equal(await title.innerText(), 'PDF Review Notes', label + ': no header version');
@@ -173,17 +211,24 @@ async function checkShell(page, width, language, label) {
   assert.equal(await page.locator('.app-footer a').getAttribute('href'), 'https://github.com/ttomohisa/htmlapps-pdf-review-notes');
   const version = require('../app.config.json').version;
   assert.equal(await page.locator('#footerVersion').textContent(), 'v'+version);
+  for(const button of ['#appToastClose','#appConfirmClose']){
+    assert.equal(await page.locator(button).getAttribute('aria-label'),language==='ja'?'閉じる':'Close');
+  }
   await page.locator(HELP).click();
   const about = page.locator('#helpDialog .build-details');
   await about.locator('summary').first().click();
   assert.equal(await about.locator('#buildVersion').innerText(), 'v'+version);
   assert.match(await about.locator('#builtAt').innerText(), /^[0-9-]+ [0-9:]+ UTC$/);
   assert.equal(await about.locator('summary').first().innerText(), language === 'ja' ? 'アプリ情報' : 'About this app');
-  assert.equal(await about.locator('.license-details').count(), 2);
-  await about.locator('.license-details summary').last().click();
-  const last = about.locator('#cmapLicenseText');
+  await checkVersionCopy(page,variant);
+  await about.locator('[data-bk-notices] > summary').click();
+  const originals = about.locator('[data-bk-notices] details');
+  assert.equal(await originals.count(),2);
+  for(const summary of await originals.locator('summary').all())await summary.click();
+  const last = originals.last().locator('pre');
+  await last.waitFor();
   await last.evaluate(el=>el.scrollIntoView({block:'end'}));
-  assert.ok(await last.evaluate(el => el.getBoundingClientRect().bottom <= el.closest('.dialog-body').getBoundingClientRect().bottom+1), label + ': CMap license reachable');
+  assert.ok(await last.evaluate(el => el.getBoundingClientRect().bottom <= el.closest('.dialog-body').getBoundingClientRect().bottom+1), label + ': final license line reachable');
   assert.ok(await page.locator('.help-dialog-body').evaluate(el=>el.scrollWidth<=el.clientWidth+1),label+': long license text wraps');
   await page.keyboard.press('Escape');
   await page.locator(HELP).click();
@@ -305,7 +350,8 @@ async function exerciseNativeTouch(browser, file, language, width) {
     await page.waitForFunction(top=>document.querySelector('#pdfScroll').scrollTop>top+8,exitTop);
 
     await tap('#mobileReviewsTab');
-    const [backup]=await Promise.all([page.waitForEvent('download'),tap('#exportSessionButton')]);
+    await tap('#exportSessionButton');
+    const [backup]=await Promise.all([page.waitForEvent('download'),tap('#saveSessionButton')]);
     const saved=JSON.parse(fs.readFileSync(await backup.path(),'utf8'));
     assert.equal(saved.reviews.length,1,label+': no duplicate or canceled note');
     const review=saved.reviews[0];
@@ -318,6 +364,95 @@ async function exerciseNativeTouch(browser, file, language, width) {
     throw error;
   }finally{await context.close()}
 }
+// Compare the layer and highlights with ink on the canvas. Dragging over the
+// invisible spans themselves would also work when the whole layer is misplaced.
+async function textBounds(page) {
+  return page.locator('#pdfCanvas').evaluate(canvas=>{
+    const {width,height}=canvas, box=canvas.getBoundingClientRect();
+    const {data}=canvas.getContext('2d').getImageData(0,0,width,height);
+    let left=width,right=0,top=height,bottom=0;
+    for(let i=0;i<data.length;i+=4){
+      if(data[i+2]>96)continue; // black text on white, ignoring the blue rectangle
+      const x=i/4%width,y=Math.floor(i/4/width);
+      left=Math.min(left,x);right=Math.max(right,x+1);top=Math.min(top,y);bottom=Math.max(bottom,y+1);
+    }
+    if(left>=right||top>=bottom)throw Error('Expected painted text on the page');
+    return {x:box.x+left*box.width/width,y:box.y+top*box.height/height,
+      width:(right-left)*box.width/width,height:(bottom-top)*box.height/height};
+  });
+}
+function checkTextAlignment(ink,box,label){
+  // Allow different font ascenders/descenders, but require both ends of the line.
+  const tolerance=Math.max(4,Math.min(ink.width,ink.height)*.4);
+  for(const [axis,size] of [['x','width'],['y','height']]){
+    assert.ok(box&&Math.abs(box[axis]-ink[axis])<tolerance&&
+      Math.abs(box[axis]+box[size]-ink[axis]-ink[size])<tolerance,
+      label+' '+JSON.stringify({ink,box}));
+  }
+}
+async function exerciseRotatedReviews(browser) {
+  const context=await browser.newContext({viewport:{width:1360,height:900},locale:'en',reducedMotion:'reduce',acceptDownloads:true});
+  const page=await context.newPage(),errors=[],requests=[];
+  page.setDefaultTimeout(10000);
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('console',message=>{if(message.type()==='error')errors.push(message.text())});
+  page.on('request',request=>{if(/^https?:/.test(request.url()))requests.push(request.url())});
+  const reportDir=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'review-rotation-'));
+  const angles=[0,90,180,270],text='Rotated page text ABC';
+  const stream=`BT /F1 22 Tf 72 500 Td (${text}) Tj ET\n0 0 1 rg 96 180 130 80 re f\n`;
+  const pdf=pdfFromObjects([
+    '<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R 6 0 R] /Count 4 >>',
+    ...angles.map(angle=>`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Rotate ${angle} /Resources << /Font << /F1 7 0 R >> >> /Contents 8 0 R >>`),
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',`<< /Length ${Buffer.byteLength(stream)} >>\nstream\n${stream}endstream`
+  ]);
+  const settled=()=>page.locator('#pageLoading').waitFor({state:'hidden'});
+  try{
+    await page.goto(pathToFileURL(path.resolve('dist/index.html')).href);
+    await page.locator('#fileInput').setInputFiles({name:'rotated.pdf',mimeType:'application/pdf',buffer:pdf});
+    await page.locator('#textLayer span').first().waitFor();
+    for(const angle of angles){
+      if(angle)await page.click('#nextPageButton');
+      await settled();
+      await page.click('#fitPageButton');await settled();
+      const ink=await textBounds(page);
+      const span=page.locator('#textLayer span').first();
+      checkTextAlignment(ink,await span.boundingBox(),angle+'° selectable text');
+      const vertical=angle%180!==0;
+      const from=[ink.x+(vertical?ink.width/2:1),ink.y+(vertical?1:ink.height/2)];
+      const to=[ink.x+(vertical?ink.width/2:ink.width-1),ink.y+(vertical?ink.height-1:ink.height/2)];
+      const [start,end]=angle>=180?[to,from]:[from,to];
+      await page.mouse.move(...start);await page.mouse.down();
+      await page.mouse.move(...end,{steps:10});await page.mouse.up();
+      assert.equal(await page.evaluate(()=>getSelection().toString().trim()),text,angle+'° drag across painted text');
+      await page.click('#selectionToolbar [data-review-type="note"]');
+      await page.fill('#reviewComment','Page rotation '+angle);
+      await page.click('#addReviewButton');
+      const active=page.locator('.review-highlight.is-active');
+      // The first review adds a navigation row, changing the fitted page size.
+      await page.click('#fitPageButton');await settled();
+      checkTextAlignment(await textBounds(page),await active.boundingBox(),angle+'° review');
+      await page.click('#zoomInButton');await settled();
+      checkTextAlignment(await textBounds(page),await active.boundingBox(),angle+'° after zoom');
+    }
+    await page.click('#openExportButton');
+    const [download]=await Promise.all([page.waitForEvent('download'),page.click('#exportHtmlButton')]);
+    const report=path.join(reportDir,'report.html');
+    await download.saveAs(report);
+    await page.goto(pathToFileURL(report).href);
+    await page.locator('.review-highlight').first().waitFor();
+    for(const [index,angle] of angles.entries()){
+      await page.locator('.review-card').nth(index).click();await settled();
+      assert.equal(await page.locator('#pageInput').inputValue(),String(index+1));
+      checkTextAlignment(await textBounds(page),await page.locator('.review-highlight.active').boundingBox(),angle+'° in report');
+    }
+    assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);
+    console.log('PASS rotated text selection, highlights, zoom and exported HTML report (0/90/180/270)');
+  }finally{
+    await context.close();
+    fs.rmSync(reportDir,{recursive:true,force:true});
+  }
+}
+
 async function main() {
   fs.mkdirSync(artifacts, {recursive:true});
   // Exercise classic scrollbars too: a newly rendered tall page must not
@@ -329,6 +464,7 @@ async function main() {
       await exerciseNativeTouch(browser,'dist/index.self-extract.html','en',320);
       return;
     }
+    await exerciseRotatedReviews(browser);
     const cases = [];
     for (const language of ['ja', 'en']) {
       for (const [width, height] of [[1360,900], [PHONE_WIDTH + 1,568], [PHONE_WIDTH,568], [320,568], [393,252]]) cases.push({file:'dist/index.html', language, width, height});
@@ -356,7 +492,7 @@ async function main() {
           const box = await badge.boundingBox(), text = await page.locator('[data-i18n="localBadge"]').boundingBox();
           assert.ok(box && text && box.x >= 0 && box.x + box.width <= width + 1 && text.x >= box.x && text.x + text.width <= box.x + box.width + 1, label + ': local-processing badge fits');
         }
-        await checkShell(page, width, language, label);
+        await checkShell(page, width, language, label, file.includes('self-extract')?'self-extract':'readable');
         await exerciseActions(page, width, height, label);
         assert.ok(await page.locator('.viewer-toolbar').evaluate(el=>el.scrollWidth<=el.clientWidth+1),label+': complete viewer toolbar');
         // The canvas may have painted the fixture before the text layer finishes.
