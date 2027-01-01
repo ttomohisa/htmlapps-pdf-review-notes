@@ -15,12 +15,56 @@ function harness() {
  els.exportScope.value='all'; els.exportFileName.value='custom-review'; els.includePdf.checked=true;
  els.exportDialog={open:true,close(){this.open=false},showModal(){this.open=true},setAttribute(){}};
  const ctx=vm.createContext({state,els,Blob,Map,Date,Uint8Array,JSON,Object,console:{warn(){},error(e){errors.push(e)}},requestAnimationFrame:cb=>cb(),document:{querySelector(){return null}},AppToast:{show(s){toasts.push(s)},hide(){}},setStatus(s){statuses.push(s)},downloadBlob(name,blob){downloads.push({name,blob})},StandaloneAssets:{bytesAsync:async()=>new Uint8Array()},collectPdfCMapsBase64:async()=>({}),bytesToBase64:()=>'',fileToBase64:async f=>Buffer.from(f.name).toString('base64')});
- for (const [start,end] of [['const translations=','      const $='],['function t(k)','function formatBytes'],['function reviewTypeLabel','function clamp'],['function getOrderedReviews','function syncFilterUI'],['function sanitizeExportBaseName','async function captureAreaReviewImages'],['function reportScriptJson','async function wrapSelfExtractingReportHtml'],['function buildStandaloneReportHtml','async function exportHtmlReport'],['async function exportHtmlReport','async function exportSessionJson']]) vm.runInContext(section(start,end),ctx);
+ for (const [start,end] of [['const translations=','      const $='],['function t(k)','function formatBytes'],['function reviewTypeLabel','function clamp'],['function getOrderedReviews','function syncFilterUI'],['function sanitizeExportBaseName','async function captureAreaReviewImages'],['function reportScriptJson','async function wrapSelfExtractingReportHtml'],['function buildStandaloneReportHtml','async function exportHtmlReport'],['async function exportHtmlReport','async function importSessionFile']]) vm.runInContext(section(start,end),ctx);
  vm.runInContext('let language="en";',ctx);
  return {ctx,state,els,downloads,statuses,toasts,errors};
 }
 function delayImages(h) { const d=deferred(); h.ctx.captureAreaReviewImages=()=>d.promise; return d; }
 async function downloadedText(h) { assert.equal(h.downloads.length,1); return h.downloads[0].blob.text(); }
+function sessionExportHarness(){
+ const h=harness();
+ h.state.sessionKey='pdf-A';
+ h.els.sessionFileName={value:'',select(){}};
+ h.els.sessionExportDialog={open:false,close(){this.open=false},showModal(){this.open=true}};
+ h.ctx.buildSessionRecord=()=>({reviews:h.state.reviews});
+ return h;
+}
+test('JSON backup keeps the full set and its own edited name when reports are filtered',async()=>{
+ const h=sessionExportHarness();
+ h.state.reviews.push({...review('Hidden review',2),status:'resolved'});
+ h.state.reviewFilterStatus='open';h.els.exportScope.value='filtered';
+ h.ctx.openSessionExportDialog();
+ assert.equal(h.els.sessionFileName.value,'source-A.review-notes');
+ assert.equal(h.downloads.length,0);
+ h.els.sessionFileName.value='  出力/backup?.JSON.json ';
+ h.ctx.exportSessionJson();
+ assert.equal(h.downloads[0].name,'出力-backup-.json');
+ assert.equal(h.downloads[0].blob.type,'application/json');
+ assert.deepEqual(JSON.parse(await downloadedText(h)).reviews,h.state.reviews);
+ assert.equal(h.els.sessionExportDialog.open,false);
+ h.ctx.openSessionExportDialog();
+ assert.equal(h.els.sessionFileName.value,'出力-backup-');
+ assert.equal(h.els.exportFileName.value,'custom-review');
+});
+test('empty JSON name falls back to the PDF name and a closed dialog cannot download',()=>{
+ const h=sessionExportHarness();
+ h.state.file.name='2026:原稿.PDF';
+ h.ctx.openSessionExportDialog();h.els.sessionExportDialog.close();h.ctx.exportSessionJson();
+ assert.equal(h.downloads.length,0);
+ h.ctx.openSessionExportDialog();h.els.sessionFileName.value=' ... .json ';h.ctx.exportSessionJson();
+ assert.equal(h.downloads[0].name,'2026-原稿.review-notes.json');
+});
+test('replacing the PDF closes a pending backup and clears the old filename',async()=>{
+ const h=sessionExportHarness();
+ Object.assign(h.ctx,{clearTimeout(){},hideSelectionToolbar(){},clearTextSelection(){},async disposeDocument(){},renderReviewList(){},syncFilterUI(){},updateAreaModeUI(){},updateSessionStatus(){}});
+ vm.runInContext(section('async function beginSourceChange','async function ensurePdfJs'),h.ctx);
+ h.state.sessionBaseName='old-name';h.ctx.openSessionExportDialog();
+ await h.ctx.beginSourceChange();
+ assert.equal(h.els.sessionExportDialog.open,false);
+ h.state.file={name:'other.pdf'};h.state.sessionKey='pdf-B';
+ h.ctx.exportSessionJson();assert.equal(h.downloads.length,0);
+ h.ctx.openSessionExportDialog();assert.equal(h.els.sessionFileName.value,'other.review-notes');
+});
 for (const input of ['edited.html','edited.md','edited.csv',' edited.HTML  ','edited.csv.html']) test(`filename strips known export extensions: ${JSON.stringify(input)}`,()=>{ const h=harness(); assert.equal(h.ctx.sanitizeExportBaseName(input),'edited'); });
 test('filename sanitizes unsafe characters and falls back when empty',()=>{ const h=harness(); assert.equal(h.ctx.sanitizeExportBaseName(' path/name.html '),'path-name'); assert.equal(h.ctx.sanitizeExportBaseName('... '),'pdf-review'); assert.equal(h.ctx.sanitizeExportBaseName('a\u007fb'),'a-b'); });
 test('closing and reopening preserves the edited basename for this source',()=>{ const h=harness(); h.ctx.openExportDialog(); h.els.exportFileName.value='handoff.html'; h.ctx.closeExportDialog(); h.ctx.openExportDialog(); assert.equal(h.els.exportFileName.value,'handoff.html'); });

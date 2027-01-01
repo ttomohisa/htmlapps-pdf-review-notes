@@ -4,9 +4,11 @@ function extract(a,b){const i=source.indexOf(a),j=source.indexOf(b,i+a.length);a
 test('autosave failure offers a JSON backup, and later success clears the error',async()=>{
   const state={generation:1,sessionKey:'hash',file:{name:'a.pdf'},sessionPersistenceDisabled:false,lastSavedAt:'',sessionPersistenceError:false,saveRevision:0,savedRevision:-1};
   const events=[],record={id:'hash',savedAt:'now'};let fail=true;
-  const ctx=vm.createContext({state,buildSessionRecord:()=>record,idbPut:async()=>{if(fail)throw Error('quota');return record;},AppToast:{show:(message,options)=>events.push({message,options})},t:x=>x,setStatus:x=>events.push(x),updateSessionStatus:()=>events.push('status')});
+  const ctx=vm.createContext({state,openSessionExportDialog:()=>events.push('backup dialog'),buildSessionRecord:()=>record,idbPut:async()=>{if(fail)throw Error('quota');return record;},AppToast:{show:(message,options)=>events.push({message,options})},t:x=>x,setStatus:x=>events.push(x),updateSessionStatus:()=>events.push('status')});
   vm.runInContext(extract('async function persistSession()','async function restoreSavedSession()'),ctx);
   await ctx.persistSession();assert.equal(state.sessionPersistenceError,true);assert(events.some(x=>x.message==='sessionSaveFailed'&&x.options.actionLabel==='exportSession'));
+  events.find(x=>x.message==='sessionSaveFailed').options.onAction();
+  assert.equal(events.at(-1),'backup dialog');
   fail=false;await ctx.persistSession();assert.equal(state.sessionPersistenceError,false);assert.equal(state.lastSavedAt,'now');
 });
 test('rapid PDF source replacement skips stale resets and serializes disposal',async()=>{

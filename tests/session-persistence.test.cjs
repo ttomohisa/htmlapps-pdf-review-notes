@@ -31,7 +31,7 @@ function harness({ delayedOpen = false, confirmed = true } = {}) {
   }; } }; return tx; } };
   const pendingOpen = delayedOpen ? new Promise(resolve => { resolveOpen = () => resolve(db); }) : Promise.resolve(db);
   const state = { generation: 1, file: { name: 'synthetic.pdf' }, sessionKey: 'synthetic-hash', lastSavedAt: '', autosaveTimer: 0, sessionPersistenceDisabled: false, reviewRevision: 0, savedReviewRevision: 0, saveRevision: 0, savedRevision: -1, reviews: [{ comment: 'synthetic note' }] };
-  const context = vm.createContext({ state, records, window, setTimeout, clearTimeout, cancelReportExport() {}, els: { exportDialog: { open: false }, includePdf: {}, includeAreaImages: {} }, SESSION_STORE: 'reviewSessions', openSessionDb: () => pendingOpen,
+  const context = vm.createContext({ state, records, window, setTimeout, clearTimeout, cancelReportExport() {}, openSessionExportDialog() {}, els: { exportDialog: { open: false }, includePdf: {}, includeAreaImages: {} }, SESSION_STORE: 'reviewSessions', openSessionDb: () => pendingOpen,
     buildSessionRecord: () => ({ id: state.sessionKey, savedAt: 'now', reviews: structuredClone(state.reviews) }),
     updateSessionStatus() { context.syncUnloadGuard?.(); }, hideSelectionToolbar() {}, clearTextSelection() {}, async disposeDocument() {}, renderReviewList() {}, syncFilterUI() {}, updateAreaModeUI() {},
     t: key => key, AppToast: { show() {}, hide() {} }, setStatus() {}, AppConfirm: { ask: async () => confirmed } });

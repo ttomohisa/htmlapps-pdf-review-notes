@@ -203,6 +203,11 @@ $wrapper = @"
       document.open("text/html", "replace");
       document.write(html);
       document.close();
+
+      // Keep the payload byte-identical to the readable build. Only the loader
+      // knows which variant was opened, even when the file has been renamed.
+      const info = document.querySelector("[data-bk-info]");
+      if (info) info.dataset.variant = "self-extract";
     };
 
     unpack().catch(fail);

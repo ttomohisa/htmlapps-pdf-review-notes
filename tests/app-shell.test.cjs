@@ -29,17 +29,22 @@ test('Help ends with licensed app information and the footer points to this repo
   assert.doesNotMatch(help, /この段階では/);
 });
 
-test('offline app contains complete app, PDF.js, and Adobe CMap notices', () => {
+test('About contains each offline license exactly once, matching the pinned package', () => {
   const pdf = JSON.parse(read('dependencies.json')).dependencies.find(value => value.id === 'pdfjs');
   const base = '.cache/' + pdf.package + '-' + pdf.version + '/extracted/package/';
-  for (const [id,file] of [['appLicenseText','LICENSE'],['pdfjsLicenseText',base+'LICENSE'],['cmapLicenseText',base+'cmaps/LICENSE']]) {
-    const section = app.match(new RegExp('<pre[^>]+id="'+id+'">([\\s\\S]*?)</pre>'));
-    assert.ok(section,id);
-    const visible = section[1].replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&quot;', '"').replaceAll('&#39;', "'").replaceAll('&amp;', '&');
-    assert.equal(visible.trim(), read(file).replace(/\r\n?/g,'\n').trim());
+  const about = app.slice(app.indexOf('<details data-bk-about'), app.indexOf('<!-- APP:HELP:END -->'));
+  const decoded = about.replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&quot;', '"').replaceAll('&#39;', "'").replaceAll('&amp;', '&');
+  const original = file => read(file).replace(/\r\n?/g,'\n').trim();
+  for (const file of ['LICENSE',base+'LICENSE',base+'cmaps/LICENSE']) {
+    const text = original(file);
+    assert.equal(decoded.split(text).length - 1, 1, file);
+    assert.ok(decoded.includes('>'+text+'</pre>'), file);
   }
+  assert.equal(decoded.split('MIT License').length - 1, 1);
+  assert.equal(decoded.split('Apache License').length - 1, 1);
+  assert.ok(decoded.includes(original('THIRD_PARTY_NOTICES.md')));
+  assert.doesNotMatch(about, /<!--BK:|__\w+_LICENSE_TEXT__/);
 });
-
 
 test('the autosave indicator does not claim success before the transaction completes', () => {
   const pending = [...source.matchAll(/sessionStatusReady:'([^']+)'/g)].map(m => m[1]);

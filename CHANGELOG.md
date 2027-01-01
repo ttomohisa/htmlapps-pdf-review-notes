@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Align text selection with rotated PDF pages and keep highlights on the selected text after zooming and in exported HTML reports.
+- Show each license once in Help. Include the distribution format in copied version details and the manual copy fallback.
+- Distinguish reviews on the same page by their accessible names, announce restored reviews after Undo and localize the toast and confirmation close buttons.
+- Let reviewers edit the filename before saving a full JSON backup.
+- Remove the undocumented single-letter A shortcut. The area button and Shift-drag remain available.
+
 ## [1.1.3] - 2026-12-27
 
 - Review notes now have distinct names for assistive technology. Heading levels now follow the structure of the workspace for easier navigation. Press Tab to focus the PDF preview and scroll with the keyboard.
@@ -11,9 +19,6 @@
 ## [1.1.1] - 2026-12-26
 
 - Status messages stay clear of controls and allow clicks and taps through the message text.
-
-## Unreleased
-
 - Place the version and app license in the desktop footer. Make version details, source and the license available offline in Help on phones and desktops.
 - Add a version-only copy action with a manual fallback when clipboard access is denied.
 

@@ -21,14 +21,15 @@ The build must verify the `pdfjs-dist` tarball against `dependencies.lock.json`,
 2. Open DevTools Network and clear the log.
 3. Select a PDF.
 4. Navigate pages and change zoom.
-5. Select text, add a review, open it from Review Notes, delete it, and Undo.
+5. Select text and add two reviews on one page. Check their accessible names in both languages. Delete a review and choose Undo. The list, toast and live status should all reflect restoration.
 6. Choose Area review, zoom and scroll to part of the page, then draw a box with a finger or mouse. Try drawing in the opposite direction and canceling an in-progress gesture. Choose Exit area and verify that normal touch scrolling returns. On desktop also verify Shift-drag.
 7. Add a text review and an area review, then filter the list by type or status. Export filtered Markdown, CSV, and HTML: each should contain only the matching reviews. Choose all reviews and then include the original PDF in HTML; verify the report opens locally and jumps to saved locations.
-8. Export HTML again with **Leave out the PDF and cropped images** checked. Verify text quotes and comments remain but there is no PDF preview, embedded PDF, or cropped image. A JSON backup should still contain both reviews.
+8. Export HTML again with **Leave out the PDF and cropped images** checked. Verify text quotes and comments remain but there is no PDF preview, embedded PDF, or cropped image. Choose **Back up all**, change the name to `check.json` and select **Save JSON**. Verify the file is named `check.json` and contains every review regardless of filters.
 9. With at least one review present, choose another PDF and confirm that a destructive-action prompt appears; cancel once and verify the current review remains.
 10. Confirm no HTTP/HTTPS request is made after the HTML itself is already available locally.
 11. Confirm CSP contains `connect-src 'none'`.
 12. Confirm the original PDF file is not changed.
+13. In Help, expand every license in **About this app**. Confirm the MIT, PDF.js and Adobe CMap originals each appear once. **Copy version info** should include `readable` or `self-extract` even after renaming the file. Deny clipboard access and compare the manual copy text.
 
 ## Japanese CMap regression
 
@@ -48,6 +49,7 @@ Use a test PDF that declares a non-embedded `HeiseiKakuGo-W5` CID font with `Uni
 3. Change to 150% and then Fit width.
 4. Confirm the anchored highlight returns to the same PDF passage.
 5. Select the Review Notes item and confirm the page/location is brought into view.
+6. Repeat with PDF pages that declare `/Rotate` values of 90, 180 and 270. Drag across the visible letters. The highlight should cover them in both the app and the exported HTML report. Check an area review on the same page too.
 
 ## Smartphone checks
 

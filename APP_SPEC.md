@@ -9,7 +9,7 @@
 
 - **Name:** PDF Review Notes
 - **Version:** 1.1.3
-- **Release scope:** v1.1.0 — Safer review saves, filtered exports, and report attachment controls
+- **Release scope:** v1.1.3 — Local PDF review, accessible navigation, backups and filtered reports
 - **Purpose:** Open a local PDF, review selectable text or rectangular regions, manage structured comments, and return to anchored locations without modifying or uploading the original PDF.
 - **Primary users:** People reviewing specifications, reports, manuscripts, papers, proposals, manuals, and other PDF documents.
 - **Release artifacts:** `dist/index.html` and `dist/index.self-extract.html`.
@@ -27,9 +27,9 @@ The v1.0 product flow remains:
 5. Resume the review locally.
 6. Export Markdown, CSV, session JSON, or a standalone HTML review report.
 
-## 3. Release scope — v1.1.0
+## 3. Release scope — v1.1.3
 
-This release preserves the local review workflow on desktop and mobile in Japanese and English, including direct `file://` use. The changes focus on saving committed notes and choosing exactly what to share.
+The local review workflow supports desktop and mobile in Japanese and English, including direct `file://` use. Reviewers can navigate to saved locations, back up all reviews and choose exactly what to share.
 
 It must:
 
@@ -50,6 +50,7 @@ It must:
 - Let the user delete a review and offer Undo through the canonical template toast.
 - Review state is identified by a SHA-256 hash of the PDF, autosaved to IndexedDB, and restored when the same PDF is reopened.
 - Review session JSON can be exported/imported for backup and resume. The backup action is labeled as all reviews; list filters do not limit a full backup.
+- Before saving a JSON backup, offer an editable name defaulting to `<PDF basename>.review-notes` and show the fixed `.json` suffix. Sanitize the name, avoid duplicate extensions and use the default if empty. Keep the edit separate from report filenames for the current PDF only. Canceling must leave the session unchanged and download nothing. The backup offered after a failed autosave uses the same dialog.
 - Review results can be exported as Markdown, UTF-8 CSV, or standalone HTML after confirming counts and editing the output file name.
 - Markdown, CSV, and HTML default to all reviews. In the export dialog, `Filtered reviews` selects only the comments matching the current status and type filters. Show both option counts and the selected set’s total, open, and resolved counts. Disable report exports if the selected set is empty. Keep report ordering by page and creation time.
 - HTML reports embed the source PDF by default only up to 64 MiB. The bundled PDF.js viewer renders it and supports jumping to the saved location. The recipient can save the embedded PDF. Cropped area-review images are enabled by default where applicable; both attachments remain independently optional. A single exclusion control omits the original PDF and all crops from the report contents, not just its visible UI. Text quotes, comments, anchors, and the original filename are not redacted. Do not read the original PDF bytes or render crops to export them in this mode.
@@ -154,6 +155,8 @@ Conceptual record:
 
 Selection rectangles are captured from `Range.getClientRects()`, converted with the current PDF.js `PageViewport.convertToPdfPoint()`, and converted back through `convertToViewportPoint()` (with transform fallback) when displaying highlights.
 
+PDF.js positions text spans in unrotated page space. Apply the page's `/Rotate` to the entire text layer so the visible glyphs remain selectable at 0°, 90°, 180° and 270°. Convert the corners of each clipped selection through the displayed viewport just once. Area reviews use the same conversion. Saved PDF coordinates must place highlights over the same content in the app and embedded-PDF HTML reports.
+
 This is required so the anchor survives:
 
 - zoom changes,
@@ -175,7 +178,7 @@ Display labels switch between Japanese and English. User-entered comments are ne
 
 ## 10. Review deletion
 
-Deleting a review asks for confirmation and offers Undo in the toast after deletion. Undo restores the review’s fields and original list position within the same source/session. Replacing the source or review session clears the obsolete toast action and prevents it from restoring an old review into the new workspace.
+Deleting a review asks for confirmation and offers Undo in the toast after deletion. Undo restores the review’s fields and original list position within the same source/session. The toast and live status announce restoration in the current language. Replacing the source or review session clears the obsolete toast action and prevents it from restoring an old review into the new workspace.
 
 Bulk deletion is not part of v1.0.0.
 
@@ -245,11 +248,11 @@ Dialogs become bottom sheets on narrow screens. Keyboard appearance must not mak
 - Icon-only controls have localized labels/tooltips.
 - Status changes use `aria-live`.
 - File picker remains available when drag/drop is unavailable.
-- Review cards are keyboard activatable.
+- Review cards are keyboard activatable. Each has a localized name with the list position, page, type and comment so even identical reviews on one page can be distinguished.
 - Text selection review toolbar has a toolbar role.
 - `Esc` clears a text selection and closes native dialogs through their normal cancel behavior.
 - Arrow left/right and PageUp/PageDown move between pages when focus is outside interactive controls and dialogs. Global viewer shortcuts ignore input, textarea, button, select, editable content, and other interactive targets, open dialogs, IME composition, and events already handled with `preventDefault()`.
-- Desktop viewer exposes shortcut hints for **Shift + drag Area Review** and **Ctrl + wheel zoom**; these shortcuts are not hidden-only interactions.
+- Desktop Help and shortcut hints explain **Shift + drag Area Review** and **Ctrl + wheel zoom** in both languages. Use the area button to toggle drawing mode. A single letter key must not change modes.
 - Status filters synchronize their visual state with `aria-pressed`.
 - Autosave UI describes the user-visible state without exposing internal SHA-256 identifiers.
 - Motion respects `prefers-reduced-motion`.
@@ -270,7 +273,7 @@ The app includes small compatibility shims used by Browser Kitty's PDF stack for
 - No unresolved build placeholder remains.
 - Readable and self-extract release files are generated. The default build synchronizes the checked-in `pdf-review-notes.html` download; custom output leaves it alone. Repository checks reject stale root downloads before synchronization, ignoring the build timestamp and proven differences in gzip encoding. Before comparing a deterministic gzip representation, verify canonical Base64, the fixed header (with the allowed OS-byte variation), one complete DEFLATE member, CRC/ISIZE, full decoded bytes/SHA-256, and both manifest/bundle length and identity metadata. Only validated gzip payloads and their stored-byte counts are normalized; other runtime, configuration, asset and metadata differences remain detectable. Self-extract restoration remains byte-exact.
 - PDF.js/Worker/CMap loading must work through the embedded asset layer, never CDN.
-- Text selection and anchor placement are verified after zoom/page navigation.
+- Drag over the rendered text on pages with each supported rotation. Verify selection, highlight placement after zoom/page navigation and the corresponding location in an exported HTML report.
 - A PDF using non-embedded `HeiseiKakuGo-W5` with `UniJIS-UCS2-H` renders Japanese text in both the app and an embedded-PDF standalone HTML report.
 - Deletion + Undo is verified.
 - 360–390 px layouts have no application-level horizontal scrolling.
@@ -325,7 +328,8 @@ Source tests, mocked PDF boundaries, builds, artifact parity checks, and Draft P
 
 - Keep the app title, language switch and Help in the header. Use the desktop footer for the version, the app license and the configured GitHub link. At 820 CSS pixels or less hide the informational footer, preserving controls and operational notices.
 - Finish Help with a collapsed **アプリ情報 / About this app** section. Show the same release version, a UTC build timestamp and the original license. Keep the source address readable offline. A repository link opens only at the user's request.
-- Copy only the public app name, version, build time, variant and source revision when available. If clipboard access fails, offer the same text for manual copying. Never read the clipboard or include file paths or user input in this operation.
+- Show the full MIT license from `LICENSE` once and each verified PDF.js and Adobe CMap original from `licenses/bundled/` once. Keep the component names, versions and purpose available offline.
+- Copy only the public app name, version, build time, variant (`readable` or `self-extract`) and source revision when available. If clipboard access fails, offer the same text for manual copying. Never read the clipboard or include file paths or user input in this operation.
 - Test both languages with a keyboard, a narrow viewport and a clean offline browser. Verify the last line of the license is reachable, Escape closes Help and keyboard focus returns to the trigger.
 - Keep `src/app-info.json` aligned with `LICENSE`, the repository configuration and the actual distributed components. The builder reads these files locally through `scripts/expand-app-info.ps1`. Review the original attribution, license, notice, applicable source and distribution terms before changing a component or its recorded digest. Bundled text hashes use UTF-8 without BOM, trimmed and with LF line endings.
 
