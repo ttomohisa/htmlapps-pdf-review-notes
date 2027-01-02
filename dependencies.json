@@ -33,6 +33,18 @@
           "path": "cmaps/Adobe-Japan1-UCS2.bcmap",
           "mime": "application/octet-stream",
           "compression": "auto"
+        },
+        {
+          "key": "cmap-unijis-ucs2-v",
+          "path": "cmaps/UniJIS-UCS2-V.bcmap",
+          "mime": "application/octet-stream",
+          "compression": "auto"
+        },
+        {
+          "key": "openjpeg-js",
+          "path": "wasm/openjpeg_nowasm_fallback.js",
+          "mime": "text/javascript",
+          "compression": "auto"
         }
       ],
       "updates": {

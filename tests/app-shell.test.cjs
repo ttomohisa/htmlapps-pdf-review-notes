@@ -35,7 +35,7 @@ test('About contains each offline license exactly once, matching the pinned pack
   const about = app.slice(app.indexOf('<details data-bk-about'), app.indexOf('<!-- APP:HELP:END -->'));
   const decoded = about.replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&quot;', '"').replaceAll('&#39;', "'").replaceAll('&amp;', '&');
   const original = file => read(file).replace(/\r\n?/g,'\n').trim();
-  for (const file of ['LICENSE',base+'LICENSE',base+'cmaps/LICENSE']) {
+  for (const file of ['LICENSE',base+'LICENSE',base+'cmaps/LICENSE',base+'wasm/LICENSE_OPENJPEG',base+'wasm/LICENSE_PDFJS_OPENJPEG']) {
     const text = original(file);
     assert.equal(decoded.split(text).length - 1, 1, file);
     assert.ok(decoded.includes('>'+text+'</pre>'), file);

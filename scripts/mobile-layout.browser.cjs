@@ -466,6 +466,7 @@ async function main() {
       await exerciseNativeTouch(browser,'dist/index.self-extract.html','en',320);
       return;
     }
+    await require('./pdf-decoder-regression.browser.cjs').checkDecoders(browser);
     await exerciseRotatedReviews(browser);
     const cases = [];
     for (const language of ['ja', 'en']) {

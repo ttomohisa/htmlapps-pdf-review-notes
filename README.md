@@ -12,6 +12,8 @@ Attach comments to text or figures in a PDF and jump back to each location witho
 
 [![A PDF with comments on a passage and a table](assets/screenshot-en.png)](https://ttomohisa.github.io/htmlapps-pdf-review-notes/)
 
+JPEG 2000 scans and Japanese text using horizontal or vertical UniJIS-UCS2 encoding render offline, including in HTML reports with the original PDF. Scans can be reviewed by area; they are not OCRed.
+
 ## Add a review
 
 1. Select **Choose PDF**. On desktop you can also drop a PDF onto the page.
@@ -21,13 +23,15 @@ Attach comments to text or figures in a PDF and jump back to each location witho
 
 Filter by status or type and sort by page or by the order you added the comments. **Previous review** and **Next review** follow the same filters and order. Mark a review as resolved when you're done. If you delete a review by mistake, choose **Undo** right away.
 
-Enter a page number to jump to that page. The viewer supports zoom, fit width, and fit page. On desktop, Ctrl-scroll to zoom around the pointer.
+Enter a page number to jump to that page. Use Fit width to read across a page or Fit page to see the whole sheet, including large drawings. Manual zoom ranges from 1% to 300%. On desktop, Ctrl-scroll to zoom around the pointer.
 
 ## Save and resume
 
 Saving starts as soon as you add or change a review. Wait for **Autosaved** and the time before closing the tab. The browser may warn you if changes are still unsaved, but a force close can lose them. Reopen the same PDF in the same browser to resume.
 
 To switch devices or back up after a save failure, choose **Back up all**. Edit the suggested filename if needed and select **Save JSON**. The app adds `.json` and includes every review, even when the list is filtered. Open the same PDF and choose **Load JSON** to restore the backup. Imports are limited to 50 MiB and 10,000 reviews.
+
+Changing the zoom, page or filters never replaces saved comments. If another tab has changed the reviews, or the saved copy cannot be read, autosave pauses. Back up edits from this tab before reopening the PDF; reopening loads the device copy, not a merge. An invalid JSON backup leaves both the open reviews and the device copy unchanged.
 
 **Delete save** removes the saved copy for the current PDF and pauses autosave until you close or replace that PDF. You can still export the reviews on screen. Clearing browser data also removes saved copies.
 
@@ -57,17 +61,19 @@ Open **?** in the header and expand **About this app** at the end of the guide f
 
 On Windows, run `build-standalone.bat`. The initial build downloads the pinned PDF.js package and verifies its SHA-256. The builder turns `src/index.template.html` into `dist/index.html` and `dist/index.self-extract.html` and synchronizes the readable `pdf-review-notes.html`.
 
-On a push to `main`, the [release workflow](.github/workflows/release-on-main.yml) reads the version in `app.config.json`. It skips an existing release and stops if the tag points to a different commit. For a new version, successful checks lead to a tag and GitHub Release with both HTML files, a ZIP, and SHA-256 checksums. Opening a pull request does not publish a release.
+A merged PR with a higher `app.config.json` version starts the [publication workflow](.github/workflows/deploy-pages.yml). It builds once, checks the merge commit and publishes the same readable and compact HTML on Pages and in the GitHub Release. The ZIP includes these HTML files, dependency manifests and license texts; verify the three downloads with `SHA256SUMS.txt`. Opening a PR, a direct push or a manual run does not publish. [Release checks and recovery](docs/RELEASING.md).
+
+[A0 drawing fitted on a 320 px phone (Japanese UI)](assets/fit-page-320-ja.png)
 
 [Product spec](APP_SPEC.md) · [Offline checks](VERIFY_OFFLINE.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
 ## License
 
-© 2026 ttomohisa · [MIT License](LICENSE). Includes PDF.js (`pdfjs-dist` 6.5.438, Apache-2.0) and Japanese CMaps. See [Third-party notices](THIRD_PARTY_NOTICES.md).
+© 2026 ttomohisa · [MIT License](LICENSE). Includes PDF.js (`pdfjs-dist` 6.5.438, Apache-2.0) with Japanese CMaps and the OpenJPEG decoder. See [Third-party notices](THIRD_PARTY_NOTICES.md).
 
 ## Version and licensing
 
-In Help, open **About this app** for the source address and the full MIT, PDF.js and Adobe CMap licenses, even offline. **Copy version info** includes the app name, version, UTC build time, distribution format (`readable` or `self-extract`) and source revision when available. It excludes filenames and review content. If the browser blocks copying, you can copy the selected text manually.
+In Help, open **About this app** for the source address and the full MIT, PDF.js, Adobe CMap and OpenJPEG license texts, even offline. **Copy version info** includes the app name, version, UTC build time, distribution format (`readable` or `self-extract`) and source revision when available. It excludes filenames and review content. If the browser blocks copying, you can copy the selected text manually.
 
 ## v1.1.1
 
