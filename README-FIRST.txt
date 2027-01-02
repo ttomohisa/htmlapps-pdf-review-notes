@@ -12,5 +12,5 @@ PDF Review Notes — development entry
 9. Run build-standalone.bat on Windows and review dist/build-size-report.json.
 10. Test both generated HTML files with the network disabled, including direct file:// opening and smartphone help/dialog scrolling.
 
-Source version: v1.1.0 — safer review saves, filtered export, and HTML attachment controls.
-Publishing: a push to main skips existing releases and refuses to move mismatched tags. Use a new app.config.json version for a new tag and Release after verification.
+Version: see app.config.json. Release changes are listed in CHANGELOG.md.
+Publishing: follow docs/RELEASING.md. For a new version, Pages and GitHub Release must use the same verified build from the intended main commit. Existing tags must not be moved.

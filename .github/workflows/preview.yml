@@ -42,7 +42,7 @@ jobs:
       shell: pwsh
       run: |
         $testTools = Join-Path $env:RUNNER_TEMP "mobile-layout-tests"
-        npm install --prefix $testTools --ignore-scripts --no-audit --no-fund --package-lock=false playwright@1.58.2
+        npm install --prefix $testTools --ignore-scripts --no-audit --no-fund --package-lock=false playwright@1.66.1
         if ($LASTEXITCODE -ne 0) { throw "Playwright installation failed." }
         $env:NODE_PATH = Join-Path $testTools "node_modules"
         & (Join-Path $testTools "node_modules/.bin/playwright.cmd") install chromium
@@ -50,6 +50,10 @@ jobs:
         New-Item -ItemType Directory -Force -Path "test-results/mobile-layout" | Out-Null
         node scripts/mobile-layout.browser.cjs 2>&1 | Tee-Object -FilePath "test-results/mobile-layout/browser.log"
         if ($LASTEXITCODE -ne 0) { throw "Phone layout browser regression failed." }
+        foreach ($html in @('dist/index.html', 'dist/index.self-extract.html')) {
+          node scripts/session-safety.browser.cjs $html
+          if ($LASTEXITCODE -ne 0) { throw "Offline storage/backup browser regression failed for $html." }
+        }
     - name: Upload phone layout screenshots
       if: always()
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

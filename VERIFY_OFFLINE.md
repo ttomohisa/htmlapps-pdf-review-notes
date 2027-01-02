@@ -10,7 +10,7 @@ On Windows:
 build-standalone.bat
 ```
 
-The build must verify the `pdfjs-dist` tarball against `dependencies.lock.json`, embed `build/pdf.min.mjs`, `build/pdf.worker.min.mjs`, `cmaps/UniJIS-UCS2-H.bcmap`, and `cmaps/Adobe-Japan1-UCS2.bcmap`, and generate:
+The build must verify the `pdfjs-dist` tarball against `dependencies.lock.json`, embed the PDF.js main and worker modules, the OpenJPEG JavaScript fallback, and the three CMaps named in `dependencies.json`, and generate:
 
 - `dist/index.html`
 - `dist/index.self-extract.html`
@@ -29,7 +29,7 @@ The build must verify the `pdfjs-dist` tarball against `dependencies.lock.json`,
 10. Confirm no HTTP/HTTPS request is made after the HTML itself is already available locally.
 11. Confirm CSP contains `connect-src 'none'`.
 12. Confirm the original PDF file is not changed.
-13. In Help, expand every license in **About this app**. Confirm the MIT, PDF.js and Adobe CMap originals each appear once. **Copy version info** should include `readable` or `self-extract` even after renaming the file. Deny clipboard access and compare the manual copy text.
+13. In Help, expand every license in **About this app**. Confirm the MIT, PDF.js, Adobe CMap and OpenJPEG originals each appear once. **Copy version info** should include `readable` or `self-extract` even after renaming the file. Deny clipboard access and compare the manual copy text.
 
 ## Japanese CMap regression
 
@@ -68,3 +68,7 @@ At 320, 393 and 820 px, in Japanese and English:
 ## Notes
 
 Review data is autosaved locally in IndexedDB by PDF SHA-256. Wait for the save time to appear before closing. An unsaved committed review can trigger a browser leave warning; this is not a guarantee against a force close. Session JSON, Markdown, CSV, and standalone HTML reports are generated locally; no export requires network access.
+
+### JPEG 2000 and Japanese vertical text
+
+Open `tests/fixtures/jpx-and-japanese.pdf` in the downloaded HTML with networking disabled. Page 1 is a red and blue JPEG 2000 image. Pages 2 and 3 show the same selectable Japanese text (`日本語の手順書`) horizontally and vertically. Add an area note, export an HTML report with the PDF, and open it in a fresh offline browser. Verify the same three pages and the OpenJPEG notices in its footer. The automated pixel/text check is `node scripts/pdf-decoder-regression.browser.cjs` (run after building, with Playwright installed).

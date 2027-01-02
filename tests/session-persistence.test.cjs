@@ -22,12 +22,13 @@ function harness({ delayedOpen = false, confirmed = true } = {}) {
   let resolveOpen, putTransactions = 0, rejectWrites = false;
   const listeners = new Map();
   const window = { addEventListener(type, fn) { listeners.set(type, fn); }, removeEventListener(type, fn) { if (listeners.get(type) === fn) listeners.delete(type); } };
-  const db = { transaction() { const tx = { objectStore() { return {
-    put(record) { putTransactions++; const request = {}; queueMicrotask(() => {
+  const db = { transaction() { let writing=false; const tx = { objectStore() { return {
+    get(id) {const request={};queueMicrotask(()=>{request.result=records.get(id);request.onsuccess?.();if(!writing)tx.oncomplete?.()});return request;},
+    put(record) { writing=true;putTransactions++; const request = {}; queueMicrotask(() => {
       if (rejectWrites) { tx.error = new Error('storage unavailable'); tx.onabort?.(); return; }
       records.set(record.id, record); request.onsuccess?.(); tx.oncomplete?.();
     }); return request; },
-    delete(id) { const request = {}; queueMicrotask(() => { records.delete(id); request.onsuccess?.(); tx.oncomplete?.(); }); return request; }
+    delete(id) { writing=true;const request = {}; queueMicrotask(() => { records.delete(id); request.onsuccess?.(); tx.oncomplete?.(); }); return request; }
   }; } }; return tx; } };
   const pendingOpen = delayedOpen ? new Promise(resolve => { resolveOpen = () => resolve(db); }) : Promise.resolve(db);
   const state = { generation: 1, file: { name: 'synthetic.pdf' }, sessionKey: 'synthetic-hash', lastSavedAt: '', autosaveTimer: 0, sessionPersistenceDisabled: false, reviewRevision: 0, savedReviewRevision: 0, saveRevision: 0, savedRevision: -1, reviews: [{ comment: 'synthetic note' }] };
@@ -35,7 +36,7 @@ function harness({ delayedOpen = false, confirmed = true } = {}) {
     buildSessionRecord: () => ({ id: state.sessionKey, savedAt: 'now', reviews: structuredClone(state.reviews) }),
     updateSessionStatus() { context.syncUnloadGuard?.(); }, hideSelectionToolbar() {}, clearTextSelection() {}, async disposeDocument() {}, renderReviewList() {}, syncFilterUI() {}, updateAreaModeUI() {},
     t: key => key, AppToast: { show() {}, hide() {} }, setStatus() {}, AppConfirm: { ask: async () => confirmed } });
-  for (const name of ['idbPut', 'idbDelete', 'hasUnsavedReviews', 'warnBeforeLeaving', 'syncUnloadGuard', 'scheduleAutosave', 'flushPendingSession', 'persistSession', 'clearSavedSessionRecord', 'beginSourceChange']) vm.runInContext(productionFunction(name), context);
+  for (const name of ['updateStoredSession','pauseSessionWrites','idbPut', 'idbDelete', 'hasUnsavedReviews', 'warnBeforeLeaving', 'syncUnloadGuard', 'scheduleAutosave', 'flushPendingSession', 'persistSession', 'clearSavedSessionRecord', 'beginSourceChange']) vm.runInContext(productionFunction(name), context);
   return { context, state, records, listeners, resolveOpen, setRejectWrites: value => { rejectWrites = value; }, putTransactions: () => putTransactions };
 
 }
@@ -142,4 +143,29 @@ test('clearing storage never resurrects it, but visible unsaved reviews still wa
   assert.equal(h.listeners.has('beforeunload'), true);
   await h.context.beginSourceChange();
   assert.equal(h.listeners.has('beforeunload'), false);
+});
+test('stale preferences, edits and explicit delete cannot overwrite another tab',async()=>{
+ for(const operation of ['preferences','reviews','delete']){
+  const h=harness();h.records.set(h.state.sessionKey,{id:h.state.sessionKey,reviews:[{comment:'other tab'}]});
+  if(operation==='delete')await h.context.clearSavedSessionRecord();
+  else{h.context.scheduleAutosave(operation==='reviews');await h.context.persistSession()}
+  assert.deepEqual(h.records.get(h.state.sessionKey).reviews,[{comment:'other tab'}]);
+  assert.equal(h.state.sessionWriteBlock,'sessionConflict');assert.equal(h.putTransactions(),0);
+  h.context.scheduleAutosave(true);await h.context.persistSession();
+  assert.equal(h.putTransactions(),0);assert.equal(h.listeners.has('beforeunload'),true);
+ }
+});
+test('navigation writes stored notes rather than copying the visible review array',async()=>{
+ const h=harness();const stored=[{comment:'the stored comments'}];
+ h.state.storedReviewSnapshot=JSON.stringify(stored);h.records.set(h.state.sessionKey,{id:h.state.sessionKey,reviews:stored});
+ h.context.scheduleAutosave(false);await h.context.persistSession();
+ assert.deepEqual(h.records.get(h.state.sessionKey).reviews,stored);assert.equal(h.putTransactions(),1);
+});
+test('restore failure blocks every persistence path but keeps edits available',async()=>{
+ const h=harness();vm.runInContext(productionFunction('restoreSavedSession'),h.context);
+ h.context.idbGet=async()=>{throw Error('transient read failure')};h.records.set(h.state.sessionKey,{reviews:[{comment:'keep'}]});
+ assert.equal(await h.context.restoreSavedSession(),false);assert.equal(h.state.sessionWriteBlock,'sessionReadBlocked');
+ h.context.scheduleAutosave();h.context.scheduleAutosave(true);await h.context.persistSession();await h.context.clearSavedSessionRecord();
+ assert.deepEqual(h.records.get(h.state.sessionKey).reviews,[{comment:'keep'}]);assert.equal(h.putTransactions(),0);
+ assert.equal(h.state.reviews[0].comment,'synthetic note');assert.equal(h.listeners.has('beforeunload'),true);
 });

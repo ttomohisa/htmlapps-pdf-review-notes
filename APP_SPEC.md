@@ -85,9 +85,11 @@ Those belong to later milestones.
 - Large-file warning threshold: 100 MiB.
 - The original PDF is never modified.
 - No server upload, login, analytics, telemetry, cloud storage, remote font, CDN, or runtime API request.
-- PDF.js main/worker code and the selected Japanese CMap assets are embedded at build time.
+- PDF.js main/worker code, the JavaScript OpenJPEG decoder and the selected Japanese CMaps are embedded at build time.
 - Review records are autosaved in IndexedDB keyed by the local PDF SHA-256 hash. Committed additions, edits, status changes, deletions, Undo, and JSON imports start persistence without waiting for the navigation preference debounce. Show a native leave/reload warning when the latest review revision is not saved, including storage failure. Do not warn for page, zoom, or filter changes alone. Retry pending writes when the page becomes hidden and retain the viewer for back/forward cache. Saving or the warning may not complete on force close or in browsers that suppress leave warnings.
 - Clear saved deletes the current PDF's record and pauses autosave for that open document, including queued autosaves and page-close persistence. Visible reviews remain available for export; opening another PDF or reopening this PDF resumes normal autosave. Pending database writes must reject a stale source generation before creating a transaction.
+- Read the saved session before enabling editing. A read failure pauses writes, notifies the user and leaves existing storage intact. In one IndexedDB read/write transaction, compare the saved notes to the open tab’s last known copy before writing preferences, replacing notes or clearing storage. A mismatch leaves the device copy untouched; this tab remains available for JSON backup before reopening. Navigation alone never supplies replacement notes. Legacy records need no migration.
+- Validate the entire backup before asking to replace reviews: reject malformed entries, duplicate IDs and invalid rectangles as a unit; a valid empty review list is an intentional replacement and still requires confirmation when reviews exist. Preserve optional legacy metadata.
 - Session JSON, Markdown, CSV, and standalone HTML reports are created locally and downloaded directly by the browser.
 
 ## 6. Embedded dependency
@@ -97,12 +99,12 @@ PDF.js is declared through the template dependency contract:
 - Package: `pdfjs-dist`
 - Version: `6.5.438`
 - License: Apache-2.0
-- Embedded assets: `build/pdf.min.mjs`, `build/pdf.worker.min.mjs`, `cmaps/UniJIS-UCS2-H.bcmap`, `cmaps/Adobe-Japan1-UCS2.bcmap`
+- Embedded assets: `build/pdf.min.mjs`, `build/pdf.worker.min.mjs`, `cmaps/UniJIS-UCS2-H.bcmap`, `cmaps/UniJIS-UCS2-V.bcmap`, `cmaps/Adobe-Japan1-UCS2.bcmap`, `wasm/openjpeg_nowasm_fallback.js`
 - Update policy: manual
 
 This milestone deliberately pins the same PDF.js baseline already used by Browser Kitty's existing PDF tooling. Updating PDF.js is a separate dependency-review task rather than part of the Text Review feature change.
 
-v1.0.0 bundles the `UniJIS-UCS2-H` and `Adobe-Japan1-UCS2` CMaps to support common Japanese PDFs whose Adobe-Japan1 fonts are not embedded (for example `HeiseiKakuGo-W5`). Other CMaps, standard-font assets, ICC profiles, and codec WASM are not bundled. PDFs depending on those resources may still have rendering limitations. Runtime fallback to a network resource is not permitted.
+The app and embedded-PDF reports bundle the JavaScript OpenJPEG decoder (no WASM or network required), plus the `UniJIS-UCS2-H`, `UniJIS-UCS2-V` and `Adobe-Japan1-UCS2` CMaps to support common Japanese PDFs whose Adobe-Japan1 fonts are not embedded (for example `HeiseiKakuGo-W5`). Other CMaps, standard-font assets, ICC profiles, and codec WASM are not bundled. PDFs depending on those resources may still have rendering limitations. Runtime fallback to a network resource is not permitted.
 
 ## 7. State model
 
@@ -186,7 +188,7 @@ Bulk deletion is not part of v1.0.0.
 
 Show the app icon, name, language toggle and Help button in the header, with no version badge. Use a single short introduction above the file picker, not a second product title. Keep the click target and desktop drop path. Hide the introduction while reviewing a PDF.
 
-The Help dialog opens at the top with device-specific guidance. End with collapsible About this app information: version, UTC build timestamp from the build manifest, MIT terms, and the full PDF.js and Adobe CMap notices. The wider-screen footer shows the version, MIT License and repository link.
+The Help dialog opens at the top with device-specific guidance. End with collapsible About this app information: version, UTC build timestamp from the build manifest, MIT terms, and the full PDF.js, Adobe CMap and OpenJPEG notices. The wider-screen footer shows the version, MIT License and repository link.
 
 Desktop ready state uses two panes:
 
@@ -272,7 +274,7 @@ The app includes small compatibility shims used by Browser Kitty's PDF stack for
 - `connect-src 'none'` remains present.
 - No unresolved build placeholder remains.
 - Readable and self-extract release files are generated. The default build synchronizes the checked-in `pdf-review-notes.html` download; custom output leaves it alone. Repository checks reject stale root downloads before synchronization, ignoring the build timestamp and proven differences in gzip encoding. Before comparing a deterministic gzip representation, verify canonical Base64, the fixed header (with the allowed OS-byte variation), one complete DEFLATE member, CRC/ISIZE, full decoded bytes/SHA-256, and both manifest/bundle length and identity metadata. Only validated gzip payloads and their stored-byte counts are normalized; other runtime, configuration, asset and metadata differences remain detectable. Self-extract restoration remains byte-exact.
-- PDF.js/Worker/CMap loading must work through the embedded asset layer, never CDN.
+- PDF.js/worker/JPX decoder/CMap loading must work through the embedded asset layer, never CDN.
 - Drag over the rendered text on pages with each supported rotation. Verify selection, highlight placement after zoom/page navigation and the corresponding location in an exported HTML report.
 - A PDF using non-embedded `HeiseiKakuGo-W5` with `UniJIS-UCS2-H` renders Japanese text in both the app and an embedded-PDF standalone HTML report.
 - Deletion + Undo is verified.
@@ -318,7 +320,7 @@ Source tests, mocked PDF boundaries, builds, artifact parity checks, and Draft P
 ## v1.0.5 final release checks
 
 - On phone widths, row one groups page navigation and zoom; row two groups fit modes and area-review toggle, with accessible 44px-height targets. When no reviews exist, redundant review navigation is hidden on phone.
-- Zoom +/- uses actual fit mode magnification, not an assumed 100%, and manual zoom can decrease to 20%.
+- Editor and report fit modes use the scroll pane’s content area, even below 25% for large sheets. Manual zoom ranges from 1% to 300%, steps from the actual fit scale and disables the outward control at each limit. The text-selection toolbar follows the selected text on desktop and stays above the mobile tabs after rotation.
 - Treat reviews as unsaved until the latest IndexedDB transaction succeeds. Overlapping writes must be serialized, failed storage warned about, and stale writes must not clear errors for newer changes.
 - Reject stale PDF opens and JSON imports after source changes; require an array of reviews, at most 10,000, in import JSON of at most 50 MiB; reject nonfinite/invalid annotation rectangles and clamp restored pages.
 - CSV exports guard formula-like cells; HTML reports do not embed source PDFs above 64 MiB. PDF.js 6.5.438 and Japanese CMaps remain embedded with no runtime fetches.
@@ -328,7 +330,7 @@ Source tests, mocked PDF boundaries, builds, artifact parity checks, and Draft P
 
 - Keep the app title, language switch and Help in the header. Use the desktop footer for the version, the app license and the configured GitHub link. At 820 CSS pixels or less hide the informational footer, preserving controls and operational notices.
 - Finish Help with a collapsed **アプリ情報 / About this app** section. Show the same release version, a UTC build timestamp and the original license. Keep the source address readable offline. A repository link opens only at the user's request.
-- Show the full MIT license from `LICENSE` once and each verified PDF.js and Adobe CMap original from `licenses/bundled/` once. Keep the component names, versions and purpose available offline.
+- Show the full MIT license from `LICENSE` once and each verified PDF.js, Adobe CMap and OpenJPEG original from `licenses/bundled/` once. Keep the component names, versions and purpose available offline.
 - Copy only the public app name, version, build time, variant (`readable` or `self-extract`) and source revision when available. If clipboard access fails, offer the same text for manual copying. Never read the clipboard or include file paths or user input in this operation.
 - Test both languages with a keyboard, a narrow viewport and a clean offline browser. Verify the last line of the license is reachable, Escape closes Help and keyboard focus returns to the trigger.
 - Keep `src/app-info.json` aligned with `LICENSE`, the repository configuration and the actual distributed components. The builder reads these files locally through `scripts/expand-app-info.ps1`. Review the original attribution, license, notice, applicable source and distribution terms before changing a component or its recorded digest. Bundled text hashes use UTF-8 without BOM, trimmed and with LF line endings.

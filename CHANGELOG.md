@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased
+## [1.1.4] - 2027-01-02
+
+- Keep saved notes intact when another tab changes the same review, local storage cannot be read, or a JSON backup contains invalid entries.
+- Render JPEG 2000 scans and vertical Japanese text offline in both the editor and standalone HTML reports.
+- Fit large pages to the available width, keep zoom controls moving in the indicated direction and keep the text-selection toolbar within reach after rotating a phone.
+- Build Pages and GitHub Release assets from one verified output. A Windows-to-Linux artifact check covers both HTML variants and the downloadable ZIP before publication.
+- Update the preview-only Playwright and Wrangler tools. The embedded PDF.js runtime remains at 6.5.438.
 
 - Align text selection with rotated PDF pages and keep highlights on the selected text after zooming and in exported HTML reports.
 - Show each license once in Help. Include the distribution format in copied version details and the manual copy fallback.
