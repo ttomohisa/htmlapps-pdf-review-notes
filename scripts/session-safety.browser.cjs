@@ -21,7 +21,7 @@ function pdfFromObjects(objects){
   data += `xref\n0 ${offsets.length}\n0000000000 65535 f \n${offsets.slice(1).map(n => String(n).padStart(10,'0') + ' 00000 n \n').join('')}trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
   return Buffer.from(data);
 }
-const file = { name:'session.pdf', mimeType:'application/pdf', buffer:syntheticPdf() };
+const file = { name:'session.pdf', mimeType:'application/pdf', buffer:syntheticPdf(2) };
 const sha256 = createHash('sha256').update(file.buffer).digest('hex');
 const url = pathToFileURL(resolve(process.argv[2] || 'dist/index.html')).href;
 

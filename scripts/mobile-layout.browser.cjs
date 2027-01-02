@@ -223,7 +223,7 @@ async function checkShell(page, width, language, label, variant) {
   await checkVersionCopy(page,variant);
   await about.locator('[data-bk-notices] > summary').click();
   const originals = about.locator('[data-bk-notices] details');
-  assert.equal(await originals.count(),2);
+  assert.deepEqual(await originals.locator('summary').allTextContents(), require('../src/app-info.json').bundled.map(entry=>entry.name));
   for(const summary of await originals.locator('summary').all())await summary.click();
   const last = originals.last().locator('pre');
   await last.waitFor();
