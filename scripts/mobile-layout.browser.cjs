@@ -527,7 +527,17 @@ async function main() {
         await page.evaluate(() => window.scrollTo(0, 0));
         await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
         await checkActions(page, width, height, label);
-        if (file === 'dist/index.html' && [1360,320].includes(width)) await page.screenshot({path:path.join(artifacts, `${language}-${width}.png`)});
+        if (file === 'dist/index.html' && [1360,320].includes(width)) {
+          // Rendering is debounced after crossing the mobile breakpoint. Verify the
+          // visible 200 pt fixture is fitted, not the previously hidden 1 px pane.
+          await page.waitForFunction(() => {
+            const pane=document.querySelector('#pdfScroll'), host=document.querySelector('#pdfPageHost'), css=getComputedStyle(pane);
+            const width=Math.min(200*3,pane.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight));
+            return width>1 && document.querySelector('#pageLoading').hidden &&
+              document.querySelector('#fitWidthButton').classList.contains('is-active') && Math.abs(host.clientWidth-width)<=1;
+          });
+          await page.screenshot({path:path.join(artifacts, `${language}-${width}.png`)});
+        }
 
         await page.locator(HELP).click();
         const body = page.locator('#helpDialog .dialog-body');
