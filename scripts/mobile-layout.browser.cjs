@@ -408,15 +408,40 @@ async function exerciseRotatedReviews(browser) {
     ...angles.map(angle=>`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Rotate ${angle} /Resources << /Font << /F1 7 0 R >> >> /Contents 8 0 R >>`),
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',`<< /Length ${Buffer.byteLength(stream)} >>\nstream\n${stream}endstream`
   ]);
-  const settled=()=>page.locator('#pageLoading').waitFor({state:'hidden'});
+  // Wait for the requested PDF viewport independently of text/ink alignment.
+  // A resize observer schedules fit-page rerenders after the review list changes.
+  // The old completed render can briefly be visible before that reflow begins.
+  // Keep the alignment assertions below strict; never poll for alignment itself.
+  const settled=async(angle,mode,percent)=>{
+    const stamp=Date.now()+Math.random();
+    await page.waitForFunction(({angle,mode,percent,stamp})=>{
+      const pane=document.querySelector('#pdfScroll'),host=document.querySelector('#pdfPageHost, #pageHost'),canvas=document.querySelector('#pdfCanvas');
+      if(!pane||!host||!canvas)return false;
+      const css=getComputedStyle(pane),w=pane.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight),h=pane.clientHeight-parseFloat(css.paddingTop)-parseFloat(css.paddingBottom);
+      const [baseWidth,baseHeight]=angle%180===0?[612,792]:[792,612];
+      const expected=mode==='percent'?percent/100:Math.min(3,w/baseWidth,mode==='fit-page'?h/baseHeight:Infinity);
+      const b=canvas.getBoundingClientRect(),p=host.getBoundingClientRect(),label=document.querySelector('#zoomLabel').textContent.trim();
+      const ready=document.querySelector('#pageLoading').hidden&&canvas.width>1&&canvas.height>1&&expected>0&&label===Math.max(1,Math.round(expected*100))+'%'&&
+        Math.abs(b.width-expected*baseWidth)<1&&Math.abs(b.height-expected*baseHeight)<1&&Math.abs(p.width-b.width)<1&&Math.abs(p.height-b.height)<1;
+      const prev=window.__rotationRenderReady;
+      const key=[w,h,canvas.width,canvas.height,label,b.width,b.height];
+      if(!ready){delete window.__rotationRenderReady;return false}
+      if(!prev||prev.stamp!==stamp||String(prev.key)!==String(key)){window.__rotationRenderReady={stamp,key,at:performance.now()};return false}
+      return performance.now()-prev.at>=180;
+    },{angle,mode,percent,stamp});
+  };
+  const backup=async()=>{
+    await page.locator('#exportSessionButton').click();
+    const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#saveSessionButton').click()]);
+    return JSON.parse(fs.readFileSync(await download.path(),'utf8')).reviews;
+  };
   try{
     await page.goto(pathToFileURL(path.resolve('dist/index.html')).href);
     await page.locator('#fileInput').setInputFiles({name:'rotated.pdf',mimeType:'application/pdf',buffer:pdf});
     await page.locator('#textLayer span').first().waitFor();
     for(const angle of angles){
       if(angle)await page.click('#nextPageButton');
-      await settled();
-      await page.click('#fitPageButton');await settled();
+      await page.click('#fitPageButton');await settled(angle,'fit-page');
       const span=page.locator('#textLayer span').first();
       const ink=await checkTextAlignment(span,angle+'° selectable text');
       const vertical=angle%180!==0;
@@ -431,10 +456,26 @@ async function exerciseRotatedReviews(browser) {
       await page.click('#addReviewButton');
       const active=page.locator('.review-highlight.is-active');
       // The first review adds a navigation row, changing the fitted page size.
-      await page.click('#fitPageButton');await settled();
+      await page.click('#fitPageButton');await settled(angle,'fit-page');
       await checkTextAlignment(active,angle+'° review');
-      await page.click('#zoomInButton');await settled();
+      const before=await backup();await settled(angle,'fit-page');const zoom=Math.min(300,Number.parseInt(await page.locator('#zoomLabel').textContent(),10)+25);
+      await page.click('#zoomInButton');await settled(angle,'percent',zoom);
       await checkTextAlignment(active,angle+'° after zoom');
+      assert.deepEqual(await backup(),before,angle+'° zoom must not alter saved review coordinates');
+    }
+    const stored=await backup();
+    // Reload the actual same local source and confirm IndexedDB restored the
+    // reviews and their PDF-coordinate rectangles, not just the DOM overlays.
+    await page.waitForFunction(()=>document.querySelector('#sessionStatus').textContent.includes('Autosaved'));
+    await page.reload();
+    await page.locator('#fileInput').setInputFiles({name:'rotated.pdf',mimeType:'application/pdf',buffer:pdf});
+    await page.waitForFunction(()=>document.querySelectorAll('#reviewList .review-card').length===4);
+    assert.deepEqual(await backup(),stored,'review coordinates preserved after reopening local PDF');
+    for(const [index,angle] of angles.entries()){
+      await page.locator('#reviewList .review-card').nth(index).click();
+      await page.click('#fitPageButton');await settled(angle,'fit-page');
+      assert.equal(await page.locator('#pageInput').inputValue(),String(index+1));
+      await checkTextAlignment(page.locator('.review-highlight.is-active'),angle+'° reopened review');
     }
     await page.click('#openExportButton');
     const [download]=await Promise.all([page.waitForEvent('download'),page.click('#exportHtmlButton')]);
@@ -443,12 +484,12 @@ async function exerciseRotatedReviews(browser) {
     await page.goto(pathToFileURL(report).href);
     await page.locator('.review-highlight').first().waitFor();
     for(const [index,angle] of angles.entries()){
-      await page.locator('.review-card').nth(index).click();await settled();
+      await page.locator('.review-card').nth(index).click();await settled(angle,'fit-width');
       assert.equal(await page.locator('#pageInput').inputValue(),String(index+1));
       await checkTextAlignment(page.locator('.review-highlight.active'),angle+'° in report');
     }
     assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);
-    console.log('PASS rotated text selection, highlights, zoom and exported HTML report (0/90/180/270)');
+    console.log('PASS rotated text selection, highlights, zoom, saved coordinates, reopened PDF and exported HTML report (0/90/180/270)');
   }finally{
     await context.close();
     fs.rmSync(reportDir,{recursive:true,force:true});
