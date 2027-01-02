@@ -366,8 +366,11 @@ async function exerciseNativeTouch(browser, file, language, width) {
 }
 // Compare the layer and highlights with ink on the canvas. Dragging over the
 // invisible spans themselves would also work when the whole layer is misplaced.
-async function textBounds(page) {
-  return page.locator('#pdfCanvas').evaluate(canvas=>{
+async function checkTextAlignment(target,label) {
+  // A fit-page reflow can replace the canvas geometry and overlay between
+  // Playwright calls. Compare the ink and the actual target in the same frame.
+  const {ink,box}=await target.evaluate(target=>{
+    const canvas=document.querySelector('#pdfCanvas');
     const {width,height}=canvas, box=canvas.getBoundingClientRect();
     const {data}=canvas.getContext('2d').getImageData(0,0,width,height);
     let left=width,right=0,top=height,bottom=0;
@@ -377,11 +380,10 @@ async function textBounds(page) {
       left=Math.min(left,x);right=Math.max(right,x+1);top=Math.min(top,y);bottom=Math.max(bottom,y+1);
     }
     if(left>=right||top>=bottom)throw Error('Expected painted text on the page');
-    return {x:box.x+left*box.width/width,y:box.y+top*box.height/height,
-      width:(right-left)*box.width/width,height:(bottom-top)*box.height/height};
+    return {ink:{x:box.x+left*box.width/width,y:box.y+top*box.height/height,
+      width:(right-left)*box.width/width,height:(bottom-top)*box.height/height},
+      box:target.getBoundingClientRect().toJSON()};
   });
-}
-function checkTextAlignment(ink,box,label){
   // Allow different font ascenders/descenders, but require both ends of the line.
   const tolerance=Math.max(4,Math.min(ink.width,ink.height)*.4);
   for(const [axis,size] of [['x','width'],['y','height']]){
@@ -389,6 +391,7 @@ function checkTextAlignment(ink,box,label){
       Math.abs(box[axis]+box[size]-ink[axis]-ink[size])<tolerance,
       label+' '+JSON.stringify({ink,box}));
   }
+  return ink;
 }
 async function exerciseRotatedReviews(browser) {
   const context=await browser.newContext({viewport:{width:1360,height:900},locale:'en',reducedMotion:'reduce',acceptDownloads:true});
@@ -414,9 +417,8 @@ async function exerciseRotatedReviews(browser) {
       if(angle)await page.click('#nextPageButton');
       await settled();
       await page.click('#fitPageButton');await settled();
-      const ink=await textBounds(page);
       const span=page.locator('#textLayer span').first();
-      checkTextAlignment(ink,await span.boundingBox(),angle+'° selectable text');
+      const ink=await checkTextAlignment(span,angle+'° selectable text');
       const vertical=angle%180!==0;
       const from=[ink.x+(vertical?ink.width/2:1),ink.y+(vertical?1:ink.height/2)];
       const to=[ink.x+(vertical?ink.width/2:ink.width-1),ink.y+(vertical?ink.height-1:ink.height/2)];
@@ -430,9 +432,9 @@ async function exerciseRotatedReviews(browser) {
       const active=page.locator('.review-highlight.is-active');
       // The first review adds a navigation row, changing the fitted page size.
       await page.click('#fitPageButton');await settled();
-      checkTextAlignment(await textBounds(page),await active.boundingBox(),angle+'° review');
+      await checkTextAlignment(active,angle+'° review');
       await page.click('#zoomInButton');await settled();
-      checkTextAlignment(await textBounds(page),await active.boundingBox(),angle+'° after zoom');
+      await checkTextAlignment(active,angle+'° after zoom');
     }
     await page.click('#openExportButton');
     const [download]=await Promise.all([page.waitForEvent('download'),page.click('#exportHtmlButton')]);
@@ -443,7 +445,7 @@ async function exerciseRotatedReviews(browser) {
     for(const [index,angle] of angles.entries()){
       await page.locator('.review-card').nth(index).click();await settled();
       assert.equal(await page.locator('#pageInput').inputValue(),String(index+1));
-      checkTextAlignment(await textBounds(page),await page.locator('.review-highlight.active').boundingBox(),angle+'° in report');
+      await checkTextAlignment(page.locator('.review-highlight.active'),angle+'° in report');
     }
     assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);
     console.log('PASS rotated text selection, highlights, zoom and exported HTML report (0/90/180/270)');
