@@ -61,9 +61,9 @@ Web版では最初にHTMLを取得します。PDFやコメントは外部に送�
 
 Windowsで `build-standalone.bat` を実行します。初回は固定したPDF.jsの配布ファイルを取得し、SHA-256を検証します。`src/index.template.html` から通常版の `dist/index.html` と自己展開版の `dist/index.self-extract.html` を生成し、`pdf-review-notes.html` を同期します。
 
-バージョンを上げた PR をマージすると、[公開ワークフロー](.github/workflows/deploy-pages.yml)がマージコミットから一度だけビルドし、検証した通常版・圧縮版の HTML を Pages と GitHub Release の両方に公開します。ZIP には同じ HTML、依存関係のマニフェスト、ライセンスを収録します。配布ファイル 3 点は `SHA256SUMS.txt` で照合できます。PR の作成、直接 push、手動実行だけでは公開されません。[公開条件と再実行手順](docs/RELEASING.md)。
+バージョンを上げた PR をマージすると、[公開ワークフロー](https://github.com/ttomohisa/htmlapps-pdf-review-notes/blob/f74e18dcc1e1b0b349a672e90b4f9d405dcd954c/.github/workflows/deploy-pages.yml)がマージコミットから一度だけビルドし、検証した通常版・圧縮版の HTML を Pages と GitHub Release の両方に公開します。ZIP には同じ HTML、依存関係のマニフェスト、ライセンスを収録します。配布ファイル 3 点は `SHA256SUMS.txt` で照合できます。PR の作成、直接 push、手動実行だけでは公開されません。[公開条件と再実行手順](https://github.com/ttomohisa/htmlapps-pdf-review-notes/blob/f74e18dcc1e1b0b349a672e90b4f9d405dcd954c/docs/RELEASING.md)。
 
-[スマホでA0図面を全体表示した例](assets/fit-page-320-ja.png)
+[スマホでA0図面を全体表示した例](https://github.com/ttomohisa/htmlapps-pdf-review-notes/blob/f74e18dcc1e1b0b349a672e90b4f9d405dcd954c/assets/fit-page-320-ja.png)
 
 [仕様](APP_SPEC.md) · [オフライン確認手順](VERIFY_OFFLINE.md) · [変更履歴](CHANGELOG.md) · [開発への参加](CONTRIBUTING.md)
 

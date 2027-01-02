@@ -61,9 +61,9 @@ Open **?** in the header and expand **About this app** at the end of the guide f
 
 On Windows, run `build-standalone.bat`. The initial build downloads the pinned PDF.js package and verifies its SHA-256. The builder turns `src/index.template.html` into `dist/index.html` and `dist/index.self-extract.html` and synchronizes the readable `pdf-review-notes.html`.
 
-A merged PR with a higher `app.config.json` version starts the [publication workflow](.github/workflows/deploy-pages.yml). It builds once, checks the merge commit and publishes the same readable and compact HTML on Pages and in the GitHub Release. The ZIP includes these HTML files, dependency manifests and license texts; verify the three downloads with `SHA256SUMS.txt`. Opening a PR, a direct push or a manual run does not publish. [Release checks and recovery](docs/RELEASING.md).
+A merged PR with a higher `app.config.json` version starts the [publication workflow](https://github.com/ttomohisa/htmlapps-pdf-review-notes/blob/f74e18dcc1e1b0b349a672e90b4f9d405dcd954c/.github/workflows/deploy-pages.yml). It builds once, checks the merge commit and publishes the same readable and compact HTML on Pages and in the GitHub Release. The ZIP includes these HTML files, dependency manifests and license texts; verify the three downloads with `SHA256SUMS.txt`. Opening a PR, a direct push or a manual run does not publish. [Release checks and recovery](https://github.com/ttomohisa/htmlapps-pdf-review-notes/blob/f74e18dcc1e1b0b349a672e90b4f9d405dcd954c/docs/RELEASING.md).
 
-[A0 drawing fitted on a 320 px phone (Japanese UI)](assets/fit-page-320-ja.png)
+[A0 drawing fitted on a 320 px phone (Japanese UI)](https://github.com/ttomohisa/htmlapps-pdf-review-notes/blob/f74e18dcc1e1b0b349a672e90b4f9d405dcd954c/assets/fit-page-320-ja.png)
 
 [Product spec](APP_SPEC.md) · [Offline checks](VERIFY_OFFLINE.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
